@@ -27,7 +27,11 @@ import attendanceService from '../../services/attendanceService';
 import classService from '../../services/classService';
 import sectionService from '../../services/sectionService';
 import { toast } from 'react-toastify';
+import { NEPALI_ACADEMIC_YEARS } from '../../utils/academicYear';
+import { formatBsDate } from '../../utils/nepaliDate';
+import NepaliDateField from '../../commonComponents/NepaliDateField';
 import studentService from '../../services/studentService';
+import { toDateInput } from '../Fees/feeConstants';
 
 // Styled Components
 const PageHeader = styled(Box)(({ theme }) => ({
@@ -212,11 +216,7 @@ const columns = [
         header: "Date",
         accessor: "date",
         sortable: true,
-        render: (value) => value ? new Date(value).toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        }) : '-',
+        render: (value) => value ? formatBsDate(value, 'medium') : '-',
     },
     {
         header: "Status",
@@ -239,11 +239,7 @@ const studentReportColumns = [
         header: "Date",
         accessor: "date",
         sortable: true,
-        render: (value) => value ? new Date(value).toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        }) : '-',
+        render: (value) => value ? formatBsDate(value, 'medium') : '-',
     },
     {
         header: "Day",
@@ -281,7 +277,7 @@ const Attendance = () => {
     const [filters, setFilters] = useState({
         classId: "",
         sectionId: "",
-        date: new Date().toISOString().split('T')[0],
+        date: toDateInput(),
         academicYear: "",
         status: "",
     });
@@ -662,22 +658,22 @@ const Attendance = () => {
                     {/* Stats Cards */}
                     {attendanceData.length > 0 && (
                         <Grid container spacing={isMobile ? 1.5 : 3} sx={{ mb: 3 }}>
-                            <Grid item xs={6} sm={3}>
+                            <Grid size={{ xs: 6, sm: 3 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
                                     <StatsCardContent icon={<FiUsers size={22} />} value={stats.total} label="Total" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={3}>
+                            <Grid size={{ xs: 6, sm: 3 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #22c55e 0%, #16a34a 100%)">
                                     <StatsCardContent icon={<FiCheckCircle size={22} />} value={stats.present} label="Present" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={3}>
+                            <Grid size={{ xs: 6, sm: 3 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #ef4444 0%, #dc2626 100%)">
                                     <StatsCardContent icon={<FiXCircle size={22} />} value={stats.absent} label="Absent" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={3}>
+                            <Grid size={{ xs: 6, sm: 3 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)">
                                     <StatsCardContent icon={<FiClock size={22} />} value={stats.leave} label="Leave" />
                                 </StatsCard>
@@ -728,20 +724,19 @@ const Attendance = () => {
                             sx={{ ...inputStyles, width: isMobile ? '100%' : 130 }}
                         >
                             <MenuItem value=""><em>Select Year</em></MenuItem>
-                            {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                            {NEPALI_ACADEMIC_YEARS.map(year => (
                                 <MenuItem key={year} value={year}>{year}</MenuItem>
                             ))}
                         </TextField>
 
-                        <TextField
-                            type="date"
-                            label="Date"
+                        <NepaliDateField
+                            label="Date (BS)"
                             name="date"
                             value={filters.date}
-                            onChange={handleFilterChange}
+                            onChange={(value) => handleFilterChange({ target: { name: 'date', value } })}
                             size="small"
-                            InputLabelProps={{ shrink: true }}
-                            sx={inputStyles}
+                            fullWidth={isMobile}
+                            sx={{ minWidth: isMobile ? undefined : 170 }}
                         />
 
                         <TextField
@@ -856,27 +851,27 @@ const Attendance = () => {
                     {/* Student Stats Cards */}
                     {studentAttendanceData.length > 0 && (
                         <Grid container spacing={isMobile ? 1.5 : 3} sx={{ mb: 3 }}>
-                            <Grid item xs={6} sm={2.4}>
+                            <Grid size={{ xs: 6, sm: 2.4 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
                                     <StatsCardContent icon={<FiUsers size={22} />} value={studentStats.total} label="Total Days" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={2.4}>
+                            <Grid size={{ xs: 6, sm: 2.4 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #22c55e 0%, #16a34a 100%)">
                                     <StatsCardContent icon={<FiCheckCircle size={22} />} value={studentStats.present} label="Present" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={2.4}>
+                            <Grid size={{ xs: 6, sm: 2.4 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #ef4444 0%, #dc2626 100%)">
                                     <StatsCardContent icon={<FiXCircle size={22} />} value={studentStats.absent} label="Absent" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={2.4}>
+                            <Grid size={{ xs: 6, sm: 2.4 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)">
                                     <StatsCardContent icon={<FiClock size={22} />} value={studentStats.leave} label="Leave" />
                                 </StatsCard>
                             </Grid>
-                            <Grid item xs={6} sm={2.4}>
+                            <Grid size={{ xs: 6, sm: 2.4 }}>
                                 <StatsCard gradient="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)">
                                     <StatsCardContent icon={<FiPercent size={22} />} value={`${studentStats.percentage}%`} label="Attendance" />
                                 </StatsCard>
@@ -927,7 +922,7 @@ const Attendance = () => {
                             sx={{ ...inputStyles, width: isMobile ? '100%' : 130 }}
                         >
                             <MenuItem value=""><em>Select Year</em></MenuItem>
-                            {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                            {NEPALI_ACADEMIC_YEARS.map(year => (
                                 <MenuItem key={year} value={year}>{year}</MenuItem>
                             ))}
                         </TextField>
@@ -958,25 +953,25 @@ const Attendance = () => {
                         <Typography variant="body2" sx={{ color: "#6b7280", fontWeight: 500 }}>
                             Date Range (Optional):
                         </Typography>
-                        <TextField
-                            type="date"
-                            label="Start Date"
+                        <NepaliDateField
+                            label="Start Date (BS)"
                             name="startDate"
                             value={studentReportFilters.startDate}
-                            onChange={handleStudentReportFilterChange}
+                            onChange={(value) => handleStudentReportFilterChange({ target: { name: 'startDate', value } })}
                             size="small"
-                            InputLabelProps={{ shrink: true }}
-                            sx={inputStyles}
+                            clearable
+                            fullWidth={isMobile}
+                            sx={{ minWidth: isMobile ? undefined : 180 }}
                         />
-                        <TextField
-                            type="date"
-                            label="End Date"
+                        <NepaliDateField
+                            label="End Date (BS)"
                             name="endDate"
                             value={studentReportFilters.endDate}
-                            onChange={handleStudentReportFilterChange}
+                            onChange={(value) => handleStudentReportFilterChange({ target: { name: 'endDate', value } })}
                             size="small"
-                            InputLabelProps={{ shrink: true }}
-                            sx={inputStyles}
+                            clearable
+                            fullWidth={isMobile}
+                            sx={{ minWidth: isMobile ? undefined : 180 }}
                         />
 
                         <Button

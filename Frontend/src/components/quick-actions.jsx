@@ -54,7 +54,7 @@ export default function QuickActions() {
       </Typography>
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         {actions.map((action, index) => (
-          <Grid item xs={6} sm={6} md={3} key={action.label}>
+          <Grid size={{ xs: 6, sm: 6, md: 3 }} key={action.label}>
             <Zoom in={true} timeout={300 + index * 100}>
               <Button
                 variant="outlined"

@@ -163,7 +163,7 @@ const AddSubjectModal = ({ open, onClose, onSuccess, editData = null }) => {
                         <FiBook size={18} /> Subject Information
                     </SectionTitle>
                     <Grid container spacing={2}>
-                        <Grid item xs={12} sm={8}>
+                        <Grid size={{ xs: 12, sm: 8 }}>
                             <TextField
                                 fullWidth
                                 label="Subject Name *"
@@ -183,7 +183,7 @@ const AddSubjectModal = ({ open, onClose, onSuccess, editData = null }) => {
                                 }}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={4}>
+                        <Grid size={{ xs: 12, sm: 4 }}>
                             <TextField
                                 fullWidth
                                 label="Subject Code"
@@ -194,7 +194,7 @@ const AddSubjectModal = ({ open, onClose, onSuccess, editData = null }) => {
                                 sx={inputStyles}
                             />
                         </Grid>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <TextField
                                 fullWidth
                                 label="Description"
@@ -207,7 +207,7 @@ const AddSubjectModal = ({ open, onClose, onSuccess, editData = null }) => {
                                 sx={inputStyles}
                             />
                         </Grid>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <FormControlLabel
                                 control={
                                     <Switch

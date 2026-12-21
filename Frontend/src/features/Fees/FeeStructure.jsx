@@ -55,7 +55,7 @@ const columns = [
         sortable: true,
         render: (value) => (
             <Typography sx={{ fontWeight: 600, color: "#667eea" }}>
-                ₹{value?.toLocaleString() || 0}
+                Rs. {(value ?? 0).toLocaleString("en-IN")}
             </Typography>
         ),
     },
@@ -264,7 +264,7 @@ const FeeStructureTab = ({
                     name="academicYear"
                     value={filters.academicYear}
                     onChange={handleFilterChange}
-                    placeholder="2024-25"
+                    placeholder="2083"
                     size="small"
                     sx={{ ...inputStyles, minWidth: 140, maxWidth: 160 }}
                 />

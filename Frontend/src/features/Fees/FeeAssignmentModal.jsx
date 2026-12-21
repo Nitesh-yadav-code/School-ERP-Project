@@ -14,18 +14,7 @@ import { styled } from "@mui/material/styles";
 import { FiDollarSign, FiCheck, FiCalendar, FiUser, FiList, FiAlertCircle } from "react-icons/fi";
 import { toast } from "react-toastify";
 import feeService from "../../services/feeService";
-
-const inputStyles = {
-    "& .MuiOutlinedInput-root": {
-        bgcolor: "#ffffff",
-        color: "#374151",
-        borderRadius: "10px",
-        "& fieldset": { borderColor: "rgba(0, 0, 0, 0.1)" },
-        "&:hover fieldset": { borderColor: "#667eea" },
-        "&.Mui-focused fieldset": { borderColor: "#667eea" },
-    },
-    "& .MuiInputLabel-root": { color: "#6b7280" },
-};
+import NepaliDateField from "../../commonComponents/NepaliDateField";
 
 const SectionBox = styled(Box)({
     backgroundColor: "#f9fafb",
@@ -266,15 +255,14 @@ const FeeAssignmentModal = ({
                     <SectionTitle>
                         <FiCalendar size={18} /> Due Date
                     </SectionTitle>
-                    <TextField
+                    <NepaliDateField
                         fullWidth
-                        type="date"
+                        label="Due Date (BS)"
                         value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
+                        onChange={(val) => setDueDate(val)}
                         error={!!errors.dueDate}
                         helperText={errors.dueDate}
-                        sx={{ ...inputStyles, maxWidth: 250 }}
-                        InputLabelProps={{ shrink: true }}
+                        sx={{ maxWidth: 260 }}
                     />
                 </SectionBox>
 
@@ -355,7 +343,7 @@ const FeeAssignmentModal = ({
                                             variant="body1"
                                             sx={{ fontWeight: 600, color: "#667eea" }}
                                         >
-                                            ₹{fee.amount?.toLocaleString()}
+                                            Rs. {fee.amount?.toLocaleString("en-IN")}
                                         </Typography>
                                     </FeeItemCard>
                                 ))}
@@ -377,7 +365,7 @@ const FeeAssignmentModal = ({
                                         WebkitTextFillColor: "transparent",
                                     }}
                                 >
-                                    ₹{getTotalAmount().toLocaleString()}
+                                    Rs. {getTotalAmount().toLocaleString("en-IN")}
                                 </Typography>
                             </TotalBox>
                         </>

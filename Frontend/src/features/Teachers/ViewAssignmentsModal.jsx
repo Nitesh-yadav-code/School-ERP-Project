@@ -156,7 +156,7 @@ const ViewAssignmentsModal = ({ open, onClose, teacher }) => {
                         label="Academic Year *"
                         value={academicYear}
                         onChange={(e) => setAcademicYear(e.target.value)}
-                        placeholder="2024-25"
+                        placeholder="2083"
                         size="small"
                         sx={{ ...inputStyles, flex: 1 }}
                         InputProps={{
@@ -304,7 +304,7 @@ const ViewAssignmentsModal = ({ open, onClose, teacher }) => {
                                 Enter Academic Year
                             </Typography>
                             <Typography variant="body2">
-                                Enter the academic year (e.g., 2024-25) to view assignments.
+                                Enter the academic year (e.g., 2083) to view assignments.
                             </Typography>
                         </EmptyState>
                     )}

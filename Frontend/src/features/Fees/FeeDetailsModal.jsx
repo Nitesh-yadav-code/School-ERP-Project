@@ -18,11 +18,16 @@ import {
     FiCalendar,
     FiCheck,
     FiX,
+    FiPrinter,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import feeService from "../../services/feeService";
+import NepaliDateField from "../../commonComponents/NepaliDateField";
 import ConfirmModal from "../../commonComponents/ConfirmModal";
 import CollectPaymentModal from "./CollectPaymentModal";
+import ReceiptViewModal from "./ReceiptViewModal";
+import { printStatementPdf } from "../../utils/feePrint";
+import { formatDate as formatNepalDate } from "./feeConstants";
 
 const SectionBox = styled(Box)({
     backgroundColor: "#f9fafb",
@@ -132,6 +137,8 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
     const [selectedFee, setSelectedFee] = useState(null);
     const [selectedForPayment, setSelectedForPayment] = useState([]);
     const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+    const [receiptIdToView, setReceiptIdToView] = useState(null);
+    const [statementLoading, setStatementLoading] = useState(false);
 
     const fees = studentData?.fees || [];
 
@@ -208,13 +215,23 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
     const totalPaid = fees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
     const balance = totalDue - totalPaid;
 
-    const formatDate = (dateStr) => {
-        if (!dateStr) return "-";
-        return new Date(dateStr).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-        });
+    const formatDate = formatNepalDate;
+
+    const handlePrintStatement = async () => {
+        const enrollmentId = studentData?.enrollmentId || studentData?._id;
+        if (!enrollmentId) {
+            toast.error("Student enrollment ID not available");
+            return;
+        }
+        setStatementLoading(true);
+        try {
+            const res = await feeService.getStatement(enrollmentId);
+            printStatementPdf(res.data);
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Failed to generate statement");
+        } finally {
+            setStatementLoading(false);
+        }
     };
 
     return (
@@ -226,7 +243,7 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                 maxWidth="sm"
                 actions={
                     <Box sx={{ display: "flex", gap: 1.5, width: "100%", justifyContent: "space-between", alignItems: "center" }}>
-                        <Box>
+                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                             {selectedForPayment.length > 0 && (
                                 <Button
                                     variant="contained"
@@ -241,6 +258,15 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                                     Collect {selectedForPayment.length} Fee(s)
                                 </Button>
                             )}
+                            <Button
+                                variant="outlined"
+                                onClick={handlePrintStatement}
+                                disabled={statementLoading}
+                                startIcon={statementLoading ? <CircularProgress size={14} /> : <FiPrinter />}
+                                sx={{ textTransform: "none", borderRadius: "10px" }}
+                            >
+                                Statement
+                            </Button>
                         </Box>
                         <Button
                             variant="outlined"
@@ -357,19 +383,18 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                                                         }
                                                         sx={{ ...inputStyles, flex: 1 }}
                                                     />
-                                                    <TextField
-                                                        label="Due Date"
-                                                        type="date"
+                                                    <NepaliDateField
+                                                        label="Due Date (BS)"
                                                         size="small"
+                                                        fullWidth={false}
                                                         value={editValues.dueDate}
-                                                        onChange={(e) =>
+                                                        onChange={(val) =>
                                                             setEditValues((prev) => ({
                                                                 ...prev,
-                                                                dueDate: e.target.value,
+                                                                dueDate: val,
                                                             }))
                                                         }
-                                                        sx={{ ...inputStyles, flex: 1 }}
-                                                        InputLabelProps={{ shrink: true }}
+                                                        sx={{ flex: 1, minWidth: 165 }}
                                                     />
                                                 </Box>
                                             </Box>
@@ -401,11 +426,11 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                                                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                                     <Box sx={{ textAlign: "right" }}>
                                                         <Typography sx={{ fontWeight: 700, color: "#667eea", fontSize: "1rem" }}>
-                                                            ₹{fee.amount?.toLocaleString()}
+                                                            Rs. {(fee.amount ?? 0).toLocaleString("en-IN")}
                                                         </Typography>
                                                         {fee.paidAmount > 0 && fee.status !== 'paid' && (
                                                             <Typography variant="caption" sx={{ color: "#16a34a", display: "block", mt: -0.5 }}>
-                                                                Paid: ₹{fee.paidAmount?.toLocaleString()}
+                                                                Paid: Rs. {(fee.paidAmount ?? 0).toLocaleString("en-IN")}
                                                             </Typography>
                                                         )}
                                                     </Box>
@@ -439,12 +464,12 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                     {/* Summary */}
                     {fees.length > 0 && (
                         <SummaryBox>
-                            <SummaryItem label="Total Due" value={`₹${totalDue.toLocaleString()}`} />
-                            <SummaryItem label="Total Paid" value={`₹${totalPaid.toLocaleString()}`} color="#16a34a" />
+                            <SummaryItem label="Total Due" value={`Rs. ${totalDue.toLocaleString("en-IN")}`} />
+                            <SummaryItem label="Total Paid" value={`Rs. ${totalPaid.toLocaleString("en-IN")}`} color="#16a34a" />
                             <Divider sx={{ my: 1 }} />
                             <SummaryItem
                                 label="Balance"
-                                value={`₹${balance.toLocaleString()}`}
+                                value={`Rs. ${balance.toLocaleString("en-IN")}`}
                                 color={balance > 0 ? "#dc2626" : "#16a34a"}
                                 highlight
                             />
@@ -469,12 +494,28 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
             <CollectPaymentModal
                 open={paymentModalOpen}
                 onClose={() => setPaymentModalOpen(false)}
-                onSuccess={() => {
+                onSuccess={(receiptId) => {
                     setSelectedForPayment([]);
                     if (onSuccess) onSuccess();
-                    onClose(); // Close the details modal so fresh data is loaded next time
+                    if (receiptId) {
+                        setReceiptIdToView(receiptId);
+                    } else {
+                        onClose();
+                    }
                 }}
                 selectedFees={fees.filter(f => selectedForPayment.includes(f._id))}
+            />
+
+            <ReceiptViewModal
+                open={Boolean(receiptIdToView)}
+                receiptId={receiptIdToView}
+                onClose={() => {
+                    setReceiptIdToView(null);
+                    onClose();
+                }}
+                onChanged={() => {
+                    if (onSuccess) onSuccess();
+                }}
             />
         </>
     );

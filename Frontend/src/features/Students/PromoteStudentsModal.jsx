@@ -10,6 +10,7 @@ import Chip from "@mui/material/Chip";
 import { styled } from "@mui/material/styles";
 import { FiArrowUpCircle, FiUsers, FiCheck } from "react-icons/fi";
 import { toast } from "react-toastify";
+import { NEPALI_ACADEMIC_YEARS } from "../../utils/academicYear";
 import classService from "../../services/classService";
 import sectionService from "../../services/sectionService";
 import studentService from "../../services/studentService";
@@ -278,7 +279,7 @@ const PromoteStudentsModal = ({ open, onClose, selectedStudents, currentFilters,
                             sx={inputStyles}
                         >
                             <MenuItem value=""><em>Select Year</em></MenuItem>
-                            {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                            {NEPALI_ACADEMIC_YEARS.map(year => (
                                 <MenuItem key={year} value={year}>{year}</MenuItem>
                             ))}
                         </TextField>

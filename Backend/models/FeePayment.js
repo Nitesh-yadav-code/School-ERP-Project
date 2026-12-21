@@ -23,6 +23,7 @@ const FeePaymentSchema = new mongoose.Schema(
     amountPaid: {
       type: Number,
       required: true,
+      min: 0,
     },
 
     paymentDate: {
@@ -33,6 +34,7 @@ const FeePaymentSchema = new mongoose.Schema(
     paymentMode: {
       type: String,
       enum: PAYMENT_MODES,
+      required: true,
     },
 
     receiptNo: String,

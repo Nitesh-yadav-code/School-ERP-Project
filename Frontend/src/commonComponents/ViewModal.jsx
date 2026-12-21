@@ -11,6 +11,7 @@ import Avatar from '@mui/material/Avatar';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import { FiX } from 'react-icons/fi';
+import { formatBsDate } from '../utils/nepaliDate';
 
 // Helper function to get nested object values
 const getNestedValue = (obj, accessor) => {
@@ -272,17 +273,9 @@ const ViewModal = ({
       );
     }
 
-    // Date type
+    // Date type (displayed in Nepali BS)
     if (field.type === 'date' || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value))) {
-      try {
-        return new Date(value).toLocaleDateString('en-IN', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        });
-      } catch {
-        return String(value);
-      }
+      return formatBsDate(value, 'medium');
     }
 
     // Array type - display as chips

@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import usePermissions from '../../hooks/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 import CommonTable from '../../commonComponents/CommonTable';
 import { FiEye, FiEdit, FiTrash2, FiFilter, FiPlus, FiLink } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
@@ -54,12 +56,12 @@ const subjectColumns = [
     },
 ];
 
-// Button arrays for each tab
+// Button arrays for each tab (filtered by user permissions)
 const subjectButtonArray = [
     { name: null, key: "excel", icon: <FaFileExcel /> },
     { name: null, key: "csv", icon: <FaFileCsv /> },
     { name: null, key: "pdf", icon: <FaFilePdf /> },
-    { name: "Add Subject", key: "create_subject", icon: <FiPlus /> },
+    { name: "Add Subject", key: "create_subject", icon: <FiPlus />, permission: "SUBJECT_CREATE" },
     { name: "Filter", key: "filter", icon: <FiFilter /> },
 ];
 
@@ -67,11 +69,14 @@ const classSubjectButtonArray = [
     { name: null, key: "excel", icon: <FaFileExcel /> },
     { name: null, key: "csv", icon: <FaFileCsv /> },
     { name: null, key: "pdf", icon: <FaFilePdf /> },
-    { name: "Assign Subject", key: "assign_subject", icon: <FiPlus /> },
+    { name: "Assign Subject", key: "assign_subject", icon: <FiPlus />, permission: "CLASS_SUBJECT_CREATE" },
     { name: "Filter", key: "filter", icon: <FiFilter /> },
 ];
 
 const ClassSubject = () => {
+    const { filter } = usePermissions();
+    const visibleSubjectButtons = useMemo(() => filter(subjectButtonArray), [filter]);
+    const visibleClassSubjectButtons = useMemo(() => filter(classSubjectButtonArray), [filter]);
     // Tab state
     const [activeTab, setActiveTab] = useState(0);
 
@@ -147,13 +152,15 @@ const ClassSubject = () => {
             >
                 <FiEdit fontSize="medium" style={{ color: "#3b82f6" }} />
             </IconButton>
-            <IconButton
-                size="small"
-                onClick={() => handleActionClick("assign", rowData, index)}
-                title="Assign to Class"
-            >
-                <FiLink fontSize="medium" style={{ color: "#8b5cf6" }} />
-            </IconButton>
+            <PermissionGate permission="CLASS_SUBJECT_CREATE">
+                <IconButton
+                    size="small"
+                    onClick={() => handleActionClick("assign", rowData, index)}
+                    title="Assign to Class"
+                >
+                    <FiLink fontSize="medium" style={{ color: "#8b5cf6" }} />
+                </IconButton>
+            </PermissionGate>
             <IconButton
                 size="small"
                 onClick={() => handleActionClick("delete", rowData, index)}
@@ -291,7 +298,7 @@ const ClassSubject = () => {
             <Heading
                 title={"Subject Management"}
                 showSearch={true}
-                buttonArray={activeTab === 0 ? subjectButtonArray : classSubjectButtonArray}
+                buttonArray={activeTab === 0 ? visibleSubjectButtons : visibleClassSubjectButtons}
                 handleButtonAction={handleButtonAction}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}

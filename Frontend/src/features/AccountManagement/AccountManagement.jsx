@@ -1,12 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from 'react-toastify';
 import CommonTable from '../../commonComponents/CommonTable';
-
-import { FiEye, FiEdit, FiTrash2, FiFileText, FiDownload, FiFilter, FiUserPlus } from "react-icons/fi";
-// import { SiMicrosoftexcel } from "react-icons/si";
+import { FiEye, FiEdit, FiTrash2, FiFilter, FiUserPlus } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
 import Heading from '../../commonComponents/Heading';
 import LoadingComponent from '../../commonComponents/Loader';
-import CreateUserModal from './CreateUserModal';
 import CommonFilter from '../../commonComponents/CommonFilter';
 import { exportData } from '../../utils/exportUtils';
 import Box from '@mui/material/Box';
@@ -15,6 +13,7 @@ import ConfirmModal from '../../commonComponents/ConfirmModal';
 import ViewModal from '../../commonComponents/ViewModal';
 import CreateAccountModal from './CreateAccountModal';
 import accountService from '../../services/accountServics';
+import usePermissions from '../../hooks/usePermissions';
 
 const columns = [
   { header: "Account Name", accessor: "name", sortable: true },
@@ -40,7 +39,7 @@ const buttonArray = [
   { name: null, key: "excel", icon: <FaFileExcel /> },
   { name: null, key: "csv", icon: <FaFileCsv /> },
   { name: null, key: "pdf", icon: <FaFilePdf /> },
-  { name: "Create User", key: "create_user", icon: <FiUserPlus /> },
+  { name: "Create Account", key: "create_user", icon: <FiUserPlus />, permission: "ACCOUNT_CREATE" },
   { name: "Filter", key: "filter", icon: <FiFilter /> },
 ];
 
@@ -48,6 +47,8 @@ const buttonArray = [
 
 
 const AccountManagement = () => {
+  const { filter } = usePermissions();
+  const visibleButtons = useMemo(() => filter(buttonArray), [filter]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [createUserModalOpen, setCreateUserModalOpen] = useState(false);
@@ -137,16 +138,13 @@ const handleCreateAccount = async(accountData) => {
     console.log("Creating account:", accountData);
     setIsLoading(true)
     try {
-      const res = await accountService.createAccount(accountData)
-      
-      // After successful creation, refresh the accounts list
-      await getAccounts();  // Call getAccounts to refresh
+      await accountService.createAccount(accountData);
+      await getAccounts();
       setCreateUserModalOpen(false);
-      alert("Account created successfully!");
+      toast.success("Account created successfully!");
     } catch (error) {
-      console.error("Error creating account:", error);
-      alert(error.response?.data?.message || "Server error");
-    }finally{
+      toast.error(error.response?.data?.message || "Server error");
+    } finally {
       setIsLoading(false)
     }
   }
@@ -247,9 +245,8 @@ const getAccounts = async()=>{
       setFilteredData([]);
     }
   } catch (error) {
-    console.log("Error fetching accounts:", error)
-    alert("Failed to fetch accounts");
-  }finally{
+    toast.error(error.response?.data?.message || "Failed to fetch accounts");
+  } finally {
     setIsLoading(false)
   }
 }
@@ -263,9 +260,9 @@ console.log(accountData, "nn")
     <>
     <LoadingComponent isLoading={isLoading}/>
     <Heading 
-    title={"Account Managment"}
+    title={"Account Management"}
     showSearch={true}
-    buttonArray={buttonArray}
+    buttonArray={visibleButtons}
     handleButtonAction={handleButtonAction}
     searchTerm={searchTerm}
     setSearchTerm={setSearchTerm}

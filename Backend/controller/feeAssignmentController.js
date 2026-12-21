@@ -202,7 +202,7 @@ export const updateFeeAssignment = async (req, res) => {
       if (newAmount < paid) {
         return res.status(400).json({
           success: false,
-          message: `Amount cannot be less than ₹${paid} already collected on this fee.`,
+          message: `Amount cannot be less than Rs. ${paid} already collected on this fee.`,
         });
       }
 

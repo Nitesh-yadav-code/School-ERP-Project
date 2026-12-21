@@ -24,7 +24,7 @@ const StudentEnrollmentSchema = new mongoose.Schema(
     },
 
     academicYear: {
-      type: String, // e.g. 2024-25
+      type: String, // e.g. "2083"
       required: true,
       index: true,
     },
@@ -59,10 +59,10 @@ const StudentEnrollmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// One active enrollment per student per year
+// One active enrollment per student per academic year per school
 StudentEnrollmentSchema.index(
-  { studentId: 1, academicYear: 1,classId:1, sectionId:1, accountId: 1, isActive: 1 },
-  { unique: true }
+  { studentId: 1, academicYear: 1, accountId: 1 },
+  { unique: true, partialFilterExpression: { isActive: true } }
 );
 
 export default mongoose.model("StudentEnrollment", StudentEnrollmentSchema);

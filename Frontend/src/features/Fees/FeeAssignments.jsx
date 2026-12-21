@@ -137,7 +137,7 @@ const columns = [
         sortable: true,
         render: (value) => (
             <Typography sx={{ fontWeight: 600, color: "#374151" }}>
-                ₹{value?.toLocaleString() || 0}
+                Rs. {(value ?? 0).toLocaleString("en-IN")}
             </Typography>
         ),
     },
@@ -147,7 +147,7 @@ const columns = [
         sortable: true,
         render: (value) => (
             <Typography sx={{ fontWeight: 600, color: "#16a34a" }}>
-                ₹{value?.toLocaleString() || 0}
+                Rs. {(value ?? 0).toLocaleString("en-IN")}
             </Typography>
         ),
     },
@@ -157,7 +157,7 @@ const columns = [
         sortable: true,
         render: (value) => (
             <Typography sx={{ fontWeight: 600, color: value > 0 ? "#dc2626" : "#16a34a" }}>
-                ₹{value?.toLocaleString() || 0}
+                Rs. {(value ?? 0).toLocaleString("en-IN")}
             </Typography>
         ),
     },
@@ -388,7 +388,7 @@ const FeeAssignments = () => {
             {/* Stats Cards */}
             {assignmentData.length > 0 && (
                 <Grid container spacing={3} sx={{ mb: 3 }}>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                         <StatsCard gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
                             <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                                 <Box sx={{
@@ -413,7 +413,7 @@ const FeeAssignments = () => {
                             </CardContent>
                         </StatsCard>
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                         <StatsCard gradient="linear-gradient(135deg, #22c55e 0%, #16a34a 100%)">
                             <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                                 <Box sx={{
@@ -438,7 +438,7 @@ const FeeAssignments = () => {
                             </CardContent>
                         </StatsCard>
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                         <StatsCard gradient="linear-gradient(135deg, #ef4444 0%, #dc2626 100%)">
                             <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                                 <Box sx={{
@@ -463,7 +463,7 @@ const FeeAssignments = () => {
                             </CardContent>
                         </StatsCard>
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                         <StatsCard gradient="linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)">
                             <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                                 <Box sx={{
@@ -479,7 +479,7 @@ const FeeAssignments = () => {
                                 </Box>
                                 <Box>
                                     <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                                        ₹{stats.totalCollected.toLocaleString()}
+                                        Rs. {stats.totalCollected.toLocaleString("en-IN")}
                                     </Typography>
                                     <Typography variant="body2" sx={{ opacity: 0.9 }}>
                                         Collected
@@ -529,7 +529,7 @@ const FeeAssignments = () => {
                     name="academicYear"
                     value={filters.academicYear}
                     onChange={handleFilterChange}
-                    placeholder="2024-25"
+                    placeholder="2083"
                     size="small"
                     sx={{ ...inputStyles, width: 130 }}
                 />

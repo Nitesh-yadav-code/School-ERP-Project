@@ -36,25 +36,25 @@ export default function TopNav({ sidebarOpen, setSidebarOpen, isMobile }) {
     setNotificationAnchor(event.currentTarget)
   }
 
-  const navigate=  useNavigate();
-  const {setIsLoggedIn} =  useContext( UserContext)
-   const handleLogout = () => {
-    setAnchorEl(null)
-    setNotificationAnchor(null)
-     localStorage.removeItem('authToken')
-     setIsLoggedIn(false)
-     navigate('/')
-  }
+  const navigate = useNavigate();
+  const { user, logout } = useContext(UserContext);
+  const handleLogout = () => {
+    setAnchorEl(null);
+    setNotificationAnchor(null);
+    logout();
+    navigate("/");
+  };
   const handleClose = () => {
-    setAnchorEl(null)
-    setNotificationAnchor(null)
-  }
+    setAnchorEl(null);
+    setNotificationAnchor(null);
+  };
 
-  const notifications = [
-    { id: 1, text: "New student registration pending", time: "5 min ago" },
-    { id: 2, text: "Fee payment received from John Doe", time: "1 hour ago" },
-    { id: 3, text: "Attendance report generated", time: "2 hours ago" },
-  ]
+  const handleGoSettings = () => {
+    handleClose();
+    navigate("/settings");
+  };
+
+  const notifications = [];
 
   return (
     <AppBar
@@ -161,14 +161,9 @@ export default function TopNav({ sidebarOpen, setSidebarOpen, isMobile }) {
             }}
           >
             <Badge
-              badgeContent={3}
+              badgeContent={notifications.length}
               color="error"
-              sx={{
-                "& .MuiBadge-badge": {
-                  bgcolor: "#ef4444",
-                  boxShadow: "0 0 10px rgba(239, 68, 68, 0.5)",
-                },
-              }}
+              invisible={notifications.length === 0}
             >
               <NotificationsIcon />
             </Badge>
@@ -197,14 +192,14 @@ export default function TopNav({ sidebarOpen, setSidebarOpen, isMobile }) {
                 boxShadow: "0 4px 15px rgba(99, 102, 241, 0.3)",
               }}
             >
-              A
+              {(user?.name || "U").charAt(0).toUpperCase()}
             </Avatar>
             <Box sx={{ display: { xs: "none", md: "block" } }}>
               <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary" }}>
-                {localStorage.getItem('userName')}
+                {user?.name || "User"}
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                Super Admin
+                {user?.role || ""}
               </Typography>
             </Box>
           </Box>
@@ -232,26 +227,34 @@ export default function TopNav({ sidebarOpen, setSidebarOpen, isMobile }) {
             </Typography>
           </Box>
           <Divider sx={{ borderColor: "rgba(0, 0, 0, 0.08)" }} />
-          {notifications.map((notification) => (
-            <MenuItem
-              key={notification.id}
-              onClick={handleClose}
-              sx={{
-                py: 1.5,
-                px: 2,
-                "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" },
-              }}
-            >
-              <Box>
-                <Typography variant="body2" sx={{ color: "text.primary" }}>
-                  {notification.text}
-                </Typography>
-                <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                  {notification.time}
-                </Typography>
-              </Box>
-            </MenuItem>
-          ))}
+          {notifications.length === 0 ? (
+            <Box sx={{ py: 3, px: 2, textAlign: "center" }}>
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                No new notifications
+              </Typography>
+            </Box>
+          ) : (
+            notifications.map((notification) => (
+              <MenuItem
+                key={notification.id}
+                onClick={handleClose}
+                sx={{
+                  py: 1.5,
+                  px: 2,
+                  "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" },
+                }}
+              >
+                <Box>
+                  <Typography variant="body2" sx={{ color: "text.primary" }}>
+                    {notification.text}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                    {notification.time}
+                  </Typography>
+                </Box>
+              </MenuItem>
+            ))
+          )}
         </Menu>
 
         <Menu
@@ -270,13 +273,13 @@ export default function TopNav({ sidebarOpen, setSidebarOpen, isMobile }) {
             },
           }}
         >
-          <MenuItem onClick={handleClose} sx={{ "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" } }}>
+          <MenuItem onClick={handleGoSettings} sx={{ "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" } }}>
             <ListItemIcon>
               <PersonIcon sx={{ color: "text.secondary" }} />
             </ListItemIcon>
-            Profile
+            Profile & Password
           </MenuItem>
-          <MenuItem onClick={handleClose} sx={{ "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" } }}>
+          <MenuItem onClick={handleGoSettings} sx={{ "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" } }}>
             <ListItemIcon>
               <SettingsIcon sx={{ color: "text.secondary" }} />
             </ListItemIcon>

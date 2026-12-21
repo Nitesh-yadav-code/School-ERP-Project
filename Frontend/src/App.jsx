@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, Suspense, lazy } from "react";
 import {
   ThemeProvider,
   createTheme,
@@ -13,17 +13,34 @@ import "react-toastify/dist/ReactToastify.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { UserContext, UserProvider } from "./components/UserContext";
+import PermissionRoute from "./components/PermissionRoute";
 import Sidebar from "./components/sidebar";
 import LoginPage from "./components/login-page";
 import TopNav from "./components/top-nav";
-import DashboardContent from "./components/dashboard-content";
-import Teachers from "./features/Teachers/Teachers";
-import Students from "./features/Students/Students";
-import Attendance from "./features/Attendance/Attendance";
-import Classes from "./features/Classes/Classes";
-import Fees from "./features/Fees/Fees";
-import User from "./features/AccountManagement/User";
-import ClassSubject from "./features/ClassSubjects/ClassSubject";
+
+// Route-level code splitting for faster initial load
+const DashboardContent = lazy(() => import("./components/dashboard-content"));
+const Teachers = lazy(() => import("./features/Teachers/Teachers"));
+const Students = lazy(() => import("./features/Students/Students"));
+const Attendance = lazy(() => import("./features/Attendance/Attendance"));
+const Classes = lazy(() => import("./features/Classes/Classes"));
+const Fees = lazy(() => import("./features/Fees/Fees"));
+const User = lazy(() => import("./features/AccountManagement/User"));
+const ClassSubject = lazy(() => import("./features/ClassSubjects/ClassSubject"));
+const Settings = lazy(() => import("./features/Settings/Settings"));
+
+const RouteFallback = () => (
+  <Box
+    sx={{
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      minHeight: "50vh",
+    }}
+  >
+    <CircularProgress />
+  </Box>
+);
 
 
 // Create light theme as (smokey white)
@@ -163,17 +180,69 @@ function AppContent() {
                     isMobile={isMobile}
                   />
                   <Box component="main" sx={{ flexGrow: 1, p: { xs: 1.5, sm: 2, md: 2 }, mt: "64px", width: "100%" }}>
-                    <Routes>
-                      <Route path="/dashboard" element={<DashboardContent />} />
-                      <Route path="/users" element={<User />} />
-                      <Route path="/teachers" element={<Teachers />} />
-                      <Route path="/students" element={<Students />} />
-                      <Route path="/attendance" element={<Attendance />} />
-                      <Route path="/classes" element={<Classes />} />
-                      <Route path="/class-subject" element={<ClassSubject />} />
-                      <Route path="/fees" element={<Fees />} />
-                      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                    </Routes>
+                    <Suspense fallback={<RouteFallback />}>
+                      <Routes>
+                        <Route path="/dashboard" element={<DashboardContent />} />
+                        <Route
+                          path="/users"
+                          element={
+                            <PermissionRoute anyPermissions={["USER_VIEW", "ACCOUNT_VIEW"]}>
+                              <User />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route
+                          path="/teachers"
+                          element={
+                            <PermissionRoute permission="TEACHER_VIEW">
+                              <Teachers />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route
+                          path="/students"
+                          element={
+                            <PermissionRoute permission="STUDENT_VIEW">
+                              <Students />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route
+                          path="/attendance"
+                          element={
+                            <PermissionRoute permission="ATTENDANCE_VIEW">
+                              <Attendance />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route
+                          path="/classes"
+                          element={
+                            <PermissionRoute permission="CLASS_VIEW">
+                              <Classes />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route
+                          path="/class-subject"
+                          element={
+                            <PermissionRoute anyPermissions={["CLASS_SUBJECT_VIEW", "SUBJECT_VIEW"]}>
+                              <ClassSubject />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route
+                          path="/fees"
+                          element={
+                            <PermissionRoute anyPermissions={["FEE_VIEW", "FEE_STRUCTURE_VIEW", "FEE_DEFAULTER_VIEW"]}>
+                              <Fees />
+                            </PermissionRoute>
+                          }
+                        />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                      </Routes>
+                    </Suspense>
                   </Box>
                 </Box>
               </Box>

@@ -47,9 +47,13 @@ const AccountSchema = new mongoose.Schema(
       line2: { type: String },
       city: { type: String },
       state: { type: String },
-      country: { type: String, default: "India" },
+      country: { type: String, default: "Nepal" },
       pincode: { type: String }
     },
+
+    // Nepal localization defaults
+    timezone: { type: String, default: "Asia/Kathmandu" },
+    currency: { type: String, default: "NPR" },
 
     // =========================
     // 4️⃣ SCHOOL IDENTIFIERS
@@ -57,7 +61,7 @@ const AccountSchema = new mongoose.Schema(
     registrationNumber: { type: String },
     board: {
       type: String,
-      enum: ["CBSE", "ICSE", "STATE", "IB", "OTHER"]
+      enum: ["NEB", "CBSE", "ICSE", "STATE", "IB", "OTHER"]
     },
     academicYearStart: { type: Date },
 

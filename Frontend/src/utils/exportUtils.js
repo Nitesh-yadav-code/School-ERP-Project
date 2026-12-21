@@ -1,41 +1,65 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { formatBsDate } from './nepaliDate';
 
 /**
- * Export data to Excel file
+ * Neutralize spreadsheet formula injection (CSV/Excel cells starting with =, +, -, @).
+ */
+const sanitizeCell = (value) => {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  const str = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+};
+
+/**
+ * Export data to Excel file (.xlsx) using ExcelJS (replaces vulnerable xlsx package).
  * @param {Array} data - Array of objects to export
  * @param {Array} columns - Array of column definitions with header and accessor
  * @param {String} filename - Name of the file to download
  */
-export const exportToExcel = (data, columns, filename = 'data.xlsx') => {
+export const exportToExcel = async (data, columns, filename = 'data.xlsx') => {
   try {
-    // Prepare data with column headers
-    const headers = columns.map(col => col.header);
-    const exportData = data.map(row => {
-      const rowData = {};
-      columns.forEach(col => {
-        rowData[col.header] = row[col.accessor] || '';
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Sheet1');
+
+    worksheet.columns = columns.map((col) => ({
+      header: col.header,
+      key: col.accessor,
+      width: Math.max(String(col.header || '').length + 4, 15),
+    }));
+
+    // Style header row
+    const headerRow = worksheet.getRow(1);
+    headerRow.font = { bold: true };
+    headerRow.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE5E7EB' },
+    };
+
+    data.forEach((row) => {
+      const record = {};
+      columns.forEach((col) => {
+        record[col.accessor] = sanitizeCell(row[col.accessor]);
       });
-      return rowData;
+      worksheet.addRow(record);
     });
 
-    // Create worksheet
-    const worksheet = XLSX.utils.json_to_sheet(exportData, { header: headers });
-    
-    // Set column widths
-    const columnWidths = columns.map(col => ({
-      wch: Math.max(col.header.length, 15)
-    }));
-    worksheet['!cols'] = columnWidths;
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
-    // Create workbook
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-
-    // Download file
-    XLSX.writeFile(workbook, filename);
-    
     return { success: true, message: 'Excel file downloaded successfully' };
   } catch (error) {
     console.error('Error exporting to Excel:', error);
@@ -51,33 +75,30 @@ export const exportToExcel = (data, columns, filename = 'data.xlsx') => {
  */
 export const exportToCSV = (data, columns, filename = 'data.csv') => {
   try {
-    // Create CSV header
-    const headers = columns.map(col => col.header).join(',');
-    
-    // Create CSV rows
-    const rows = data.map(row => {
-      return columns.map(col => {
-        const value = row[col.accessor] || '';
-        // Escape quotes and wrap in quotes if contains comma
-        const escaped = String(value).replace(/"/g, '""');
-        return escaped.includes(',') ? `"${escaped}"` : escaped;
-      }).join(',');
-    });
+    const headers = columns.map((col) => col.header).join(',');
 
-    // Combine headers and rows
+    const rows = data.map((row) =>
+      columns
+        .map((col) => {
+          const safe = sanitizeCell(row[col.accessor]);
+          const escaped = String(safe).replace(/"/g, '""');
+          return /[",\n\r]/.test(escaped) ? `"${escaped}"` : escaped;
+        })
+        .join(',')
+    );
+
     const csvContent = [headers, ...rows].join('\n');
-
-    // Create blob and download
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
-    
+
     link.setAttribute('href', url);
     link.setAttribute('download', filename);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     return { success: true, message: 'CSV file downloaded successfully' };
   } catch (error) {
@@ -97,27 +118,28 @@ export const exportToPDF = (data, columns, filename = 'data.pdf', title = 'Data 
   try {
     const doc = new jsPDF();
 
-    // Add title
     doc.setFontSize(16);
     doc.setTextColor(102, 126, 234);
     doc.text(title, 14, 15);
 
-    // Add date
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 22);
+    doc.text(
+      `Generated on: ${formatBsDate(new Date(), 'medium')} (BS)`,
+      14,
+      22
+    );
 
-    // Prepare table data
-    const headers = columns.map(col => col.header);
-    const rows = data.map(row => {
-      return columns.map(col => {
+    const headers = columns.map((col) => col.header);
+    const rows = data.map((row) =>
+      columns.map((col) => {
         const value = row[col.accessor];
-        // Handle complex render functions by getting plain text
-        return typeof value === 'object' ? JSON.stringify(value) : String(value || '');
-      });
-    });
+        return typeof value === 'object' && value !== null
+          ? JSON.stringify(value)
+          : String(value ?? '');
+      })
+    );
 
-    // Add table
     autoTable(doc, {
       head: [headers],
       body: rows,
@@ -139,7 +161,6 @@ export const exportToPDF = (data, columns, filename = 'data.pdf', title = 'Data 
       margin: { top: 28 },
     });
 
-    // Save PDF
     doc.save(filename);
 
     return { success: true, message: 'PDF file downloaded successfully' };

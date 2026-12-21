@@ -16,7 +16,7 @@ const SectionSchema = new mongoose.Schema(
     },
 
     academicYear: {
-      type: String, // e.g. "2024-25"
+      type: String, // e.g. "2083"
       required: true,
       index: true,
     },

@@ -24,7 +24,10 @@ import { toast } from "react-toastify";
 import classService from "../../services/classService";
 import sectionService from "../../services/sectionService";
 import studentService from "../../services/studentService";
+import { NEPALI_ACADEMIC_YEARS } from "../../utils/academicYear";
+import NepaliDateField from "../../commonComponents/NepaliDateField";
 import attendanceService from "../../services/attendanceService";
+import { toDateInput } from "../Fees/feeConstants";
 
 const inputStyles = {
   "& .MuiOutlinedInput-root": {
@@ -136,7 +139,7 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
     classId: "",
     sectionId: "",
-    date: new Date().toISOString().split("T")[0],
+    date: toDateInput(),
     academicYear: "",
   });
 
@@ -150,7 +153,7 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
       setFormData({
         classId: "",
         sectionId: "",
-        date: new Date().toISOString().split("T")[0],
+        date: toDateInput(),
         academicYear: "",
       });
       setEnrollments([]);
@@ -286,7 +289,7 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
     setFormData({
       classId: "",
       sectionId: "",
-      date: new Date().toISOString().split("T")[0],
+      date: toDateInput(),
       academicYear: "",
     });
     setEnrollments([]);
@@ -368,7 +371,7 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
             <FiCalendar size={18} /> Select Class & Date
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Box sx={{ flex: "1 1 180px", minWidth: 160 }}>
                 <TextField
                   fullWidth
@@ -390,7 +393,7 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
                 </TextField>
               </Box>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Box sx={{ flex: "1 1 180px", minWidth: 160 }}>
                 <TextField
                   fullWidth
@@ -412,7 +415,7 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
                 </TextField>
               </Box>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <TextField
                 fullWidth
                 select
@@ -424,22 +427,20 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
                 sx={inputStyles}
               >
                 <MenuItem value=""><em>Select Year</em></MenuItem>
-                {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                {NEPALI_ACADEMIC_YEARS.map(year => (
                     <MenuItem key={year} value={year}>{year}</MenuItem>
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <TextField
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <NepaliDateField
                 fullWidth
-                type="date"
-                label="Date *"
+                required
+                label="Date (BS)"
                 name="date"
                 value={formData.date}
-                onChange={handleChange}
+                onChange={(value) => handleChange({ target: { name: "date", value } })}
                 size="small"
-                InputLabelProps={{ shrink: true }}
-                sx={inputStyles}
               />
             </Grid>
           </Grid>

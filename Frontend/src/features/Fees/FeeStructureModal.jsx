@@ -136,8 +136,8 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
 
         if (!formData.academicYear.trim()) {
             newErrors.academicYear = "Academic year is required";
-        } else if (!/^\d{4}-\d{2}$/.test(formData.academicYear)) {
-            newErrors.academicYear = "Format should be YYYY-YY (e.g., 2025-26)";
+        } else if (!/^\d{4}$/.test(formData.academicYear.trim())) {
+            newErrors.academicYear = "Format should be YYYY (e.g., 2083)";
         }
 
         setErrors(newErrors);
@@ -229,7 +229,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                         <FiTag size={18} /> Fee Details
                     </SectionTitle>
                     <Grid container spacing={2}>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <TextField
                                 fullWidth
                                 label="Fee Name *"
@@ -242,7 +242,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                                 sx={inputStyles}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 label="Amount *"
@@ -256,14 +256,14 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                                 InputProps={{
                                     startAdornment: (
                                         <InputAdornment position="start">
-                                            <Typography sx={{ color: "#9ca3af" }}>₹</Typography>
+                                            <Typography sx={{ color: "#9ca3af", fontSize: "0.85rem" }}>Rs.</Typography>
                                         </InputAdornment>
                                     ),
                                 }}
                             />
                         </Grid>
                         
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 select
@@ -279,7 +279,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                             </TextField>
                         </Grid>
 
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 select
@@ -296,7 +296,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                             </TextField>
                         </Grid>
 
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <Box sx={{
                                 display: "flex",
                                 alignItems: "center",
@@ -339,7 +339,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                         <FiBook size={18} /> Class & Academic Year
                     </SectionTitle>
                     <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Box sx={{ flex: "1 1 180px", minWidth: 160 }}>
                             <TextField
                                 fullWidth
@@ -360,7 +360,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                             </TextField>
                             </Box>
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 label="Academic Year *"
@@ -368,8 +368,8 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                                 value={formData.academicYear}
                                 onChange={handleChange}
                                 error={!!errors.academicYear}
-                                helperText={errors.academicYear || "Format: 2025-26"}
-                                placeholder="2025-26"
+                                helperText={errors.academicYear || "Format: 2083"}
+                                placeholder="2083"
                                 disabled={isEditMode}
                                 sx={inputStyles}
                                 InputProps={{

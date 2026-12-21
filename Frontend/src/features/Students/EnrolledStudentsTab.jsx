@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import CommonTable from "../../commonComponents/CommonTable";
 import classService from "../../services/classService";
 import sectionService from "../../services/sectionService";
+import { NEPALI_ACADEMIC_YEARS } from "../../utils/academicYear";
 import studentService from "../../services/studentService";
 
 const FilterBox = styled(Box)({
@@ -254,7 +255,7 @@ const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick, refreshTrig
                     sx={{ ...inputStyles, width: 140 }}
                 >
                     <MenuItem value=""><em>Select Year</em></MenuItem>
-                    {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                    {NEPALI_ACADEMIC_YEARS.map(year => (
                         <MenuItem key={year} value={year}>{year}</MenuItem>
                     ))}
                 </TextField>

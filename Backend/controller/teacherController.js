@@ -5,19 +5,37 @@ import bcrypt from "bcryptjs";
 export const createTeacher = async (req, res) => {
   try {
     const { name, email, phone, enableLogin, password } = req.body;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
 
-    // 1️⃣ Basic validation
-    if (!name) {
+    // 1️⃣ Validate all inputs BEFORE creating any record
+    if (!name || !normalizedEmail) {
       return res.status(400).json({
         success: false,
-        message: "Teacher name is required",
+        message: "Teacher name and email are required",
       });
+    }
+
+    if (enableLogin) {
+      if (!password || String(password).length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: "A password (min 6 characters) is required to enable login",
+        });
+      }
+
+      const existingUser = await User.findOne({ email: normalizedEmail });
+      if (existingUser) {
+        return res.status(409).json({
+          success: false,
+          message: "User with this email already exists",
+        });
+      }
     }
 
     // 2️⃣ Create Teacher (academic entity)
     const teacher = await Teacher.create({
-      name,
-      email,
+      name: String(name).trim(),
+      email: normalizedEmail,
       phone,
       accountId: req.tenantAccountId,
     });
@@ -26,35 +44,26 @@ export const createTeacher = async (req, res) => {
 
     // 3️⃣ Optional login creation
     if (enableLogin) {
-      if (!email || !password) {
-        return res.status(400).json({
-          success: false,
-          message: "Email and password are required to enable login",
+      try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        user = await User.create({
+          name: String(name).trim(),
+          email: normalizedEmail,
+          password: hashedPassword,
+          role: "Teacher",
+          permissions: ["TEACHER_VIEW"],
+          accountId: req.tenantAccountId,
         });
+
+        // 4️⃣ Link Teacher ↔ User
+        teacher.userId = user._id;
+        await teacher.save();
+      } catch (userErr) {
+        // Roll back teacher if user creation failed
+        await Teacher.deleteOne({ _id: teacher._id });
+        throw userErr;
       }
-
-      const existingUser = await User.findOne({ email });
-      if (existingUser) {
-        return res.status(409).json({
-          success: false,
-          message: "User with this email already exists",
-        });
-      }
-
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      user = await User.create({
-        name,
-        email,
-        password: hashedPassword,
-        role: "Teacher",
-        permissions: ["TEACHER_VIEW"],
-        accountId: req.tenantAccountId,
-      });
-
-      // 4️⃣ Link Teacher ↔ User
-      teacher.userId = user._id;
-      await teacher.save();
     }
 
     return res.status(201).json({
@@ -62,8 +71,13 @@ export const createTeacher = async (req, res) => {
       teacher,
       loginEnabled: !!user,
     });
-
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Teacher or user with this email already exists",
+      });
+    }
     return res.status(500).json({
       success: false,
       message: error.message,
@@ -137,9 +151,17 @@ export const updateTeacher = async (req, res) => {
       query.accountId = req.tenantAccountId;
     }
 
+    const allowed = ["name", "email", "phone", "isActive"];
+    const updates = {};
+    allowed.forEach((key) => {
+      if (req.body[key] !== undefined) {
+        updates[key] = key === "email" ? String(req.body[key]).trim().toLowerCase() : req.body[key];
+      }
+    });
+
     const teacher = await Teacher.findOneAndUpdate(
       query,
-      req.body,
+      { $set: updates },
       { new: true, runValidators: true }
     );
 

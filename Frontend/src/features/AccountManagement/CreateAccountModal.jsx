@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import CommonModal from "../../commonComponents/CommonModal";
+import NepaliDateField from "../../commonComponents/NepaliDateField";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -470,7 +471,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiUser size={18} /> Institution Details
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <TextField
               fullWidth
               label="Institution Name *"
@@ -483,7 +484,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <TextField
               fullWidth
               label="Code *"
@@ -501,7 +502,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               inputProps={{ style: { textTransform: "uppercase" } }}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <TextField
               fullWidth
               select
@@ -543,7 +544,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <TextField
               fullWidth
               select
@@ -595,7 +596,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <TextField
               fullWidth
               select
@@ -640,7 +641,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <TextField
               fullWidth
               label="Registration Number"
@@ -651,16 +652,15 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12} md={6}>
-            <TextField
+          <Grid size={{ xs: 12, md: 6 }}>
+            <NepaliDateField
               fullWidth
-              label="Academic Year Start"
+              size="medium"
+              label="Academic Year Start (BS)"
               name="academicYearStart"
-              type="date"
+              clearable
               value={formData.academicYearStart}
-              onChange={handleChange}
-              InputLabelProps={{ shrink: true }}
-              sx={inputStyles}
+              onChange={(val) => handleChange({ target: { name: "academicYearStart", value: val } })}
             />
           </Grid>
         </Grid>
@@ -675,7 +675,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiMail size={18} /> Contact Information
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               label="Email *"
@@ -694,7 +694,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               }}
             />
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               label="Phone *"
@@ -713,7 +713,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               }}
             />
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               label="Alternate Phone"
@@ -738,7 +738,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiMapPin size={18} /> Address
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <TextField
               fullWidth
               label="Address Line 1"
@@ -748,7 +748,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <TextField
               fullWidth
               label="Address Line 2"
@@ -758,7 +758,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12} md={3}>
+          <Grid size={{ xs: 12, md: 3 }}>
             <TextField
               fullWidth
               label="City *"
@@ -769,7 +769,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12} md={3}>
+          <Grid size={{ xs: 12, md: 3 }}>
             <TextField
               fullWidth
               label="State *"
@@ -780,7 +780,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12} md={3}>
+          <Grid size={{ xs: 12, md: 3 }}>
             <TextField
               fullWidth
               label="Country"
@@ -789,7 +789,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               sx={inputStyles}
             />
           </Grid>
-          <Grid item xs={12} md={3}>
+          <Grid size={{ xs: 12, md: 3 }}>
             <TextField
               fullWidth
               label="Pincode"
@@ -811,7 +811,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiCreditCard size={18} /> Subscription Plan
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               select
@@ -851,29 +851,27 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={12} md={4}>
-            <TextField
+          <Grid size={{ xs: 12, md: 4 }}>
+            <NepaliDateField
               fullWidth
-              label="Start Date"
-              type="date"
+              size="medium"
+              label="Start Date (BS)"
+              clearable
               value={formData.subscription.startDate}
-              onChange={(e) => handleNestedChange("subscription", "startDate", e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              sx={inputStyles}
+              onChange={(val) => handleNestedChange("subscription", "startDate", val)}
             />
           </Grid>
-          <Grid item xs={12} md={4}>
-            <TextField
+          <Grid size={{ xs: 12, md: 4 }}>
+            <NepaliDateField
               fullWidth
-              label="End Date"
-              type="date"
+              size="medium"
+              label="End Date (BS)"
+              clearable
               value={formData.subscription.endDate}
-              onChange={(e) => handleNestedChange("subscription", "endDate", e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              sx={inputStyles}
+              onChange={(val) => handleNestedChange("subscription", "endDate", val)}
             />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <FormControlLabel
               control={
                 <Switch
@@ -902,7 +900,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiSettings size={18} /> Usage Limits
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               label="Max Users"
@@ -913,7 +911,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               InputProps={{ inputProps: { min: 1 } }}
             />
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               label="Max Students"
@@ -924,7 +922,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               InputProps={{ inputProps: { min: 1 } }}
             />
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               label="Max Teachers"
@@ -961,7 +959,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
         </SectionTitle>
         <Grid container spacing={3}>
           {/* Logo Upload Section */}
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Typography sx={{ color: "#6b7280", fontSize: "0.875rem", mb: 1.5 }}>
               Logo
             </Typography>
@@ -1072,7 +1070,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           </Grid>
 
           {/* Theme Color Section */}
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Typography sx={{ color: "#6b7280", fontSize: "0.875rem", mb: 1.5 }}>
               Theme Color
             </Typography>
@@ -1205,7 +1203,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
         
         {!isEditMode && (
           <Grid container spacing={2}>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 fullWidth
                 label="Admin Full Name *"
@@ -1224,7 +1222,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 fullWidth
                 label="Admin Email *"
@@ -1243,7 +1241,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 fullWidth
                 label="Admin Phone (Optional)"
@@ -1260,19 +1258,19 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Box sx={{ height: "100%", display: "flex", alignItems: "center" }}>
                 <Typography variant="body2" sx={{ color: "#6b7280", fontStyle: "italic" }}>
                   This admin will have full access to all modules
                 </Typography>
               </Box>
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Divider sx={{ my: 1 }}>
                 <Chip label="Password Setup" size="small" sx={{ bgcolor: "#f3f4f6", color: "#6b7280" }} />
               </Divider>
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 fullWidth
                 type="password"
@@ -1285,7 +1283,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
                 sx={inputStyles}
               />
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 fullWidth
                 type="password"
@@ -1370,7 +1368,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiUser size={18} /> Basic Information
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Name
             </Typography>
@@ -1378,7 +1376,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.name || "-"}
             </Typography>
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Code
             </Typography>
@@ -1386,7 +1384,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.code || "-"}
             </Typography>
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Type
             </Typography>
@@ -1394,7 +1392,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.type}
             </Typography>
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Status
             </Typography>
@@ -1419,7 +1417,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               }}
             />
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Board
             </Typography>
@@ -1436,7 +1434,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiMail size={18} /> Contact & Address
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Email
             </Typography>
@@ -1444,7 +1442,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.contact.email || "-"}
             </Typography>
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Phone
             </Typography>
@@ -1452,7 +1450,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.contact.phone || "-"}
             </Typography>
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Address
             </Typography>
@@ -1469,7 +1467,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiCreditCard size={18} /> Subscription & Limits
         </SectionTitle>
         <Grid container spacing={2}>
-          <Grid item xs={6} md={3}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Plan
             </Typography>
@@ -1484,7 +1482,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               }}
             />
           </Grid>
-          <Grid item xs={6} md={3}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Max Users
             </Typography>
@@ -1492,7 +1490,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.limits.maxUsers}
             </Typography>
           </Grid>
-          <Grid item xs={6} md={3}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Max Students
             </Typography>
@@ -1500,7 +1498,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               {formData.limits.maxStudents}
             </Typography>
           </Grid>
-          <Grid item xs={6} md={3}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Max Teachers
             </Typography>
@@ -1542,7 +1540,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
           <FiImage size={18} /> Branding
         </SectionTitle>
         <Grid container spacing={2} alignItems="center">
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Logo
             </Typography>
@@ -1564,7 +1562,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
               </Typography>
             )}
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="caption" sx={{ color: "#6b7280" }}>
               Theme Color
             </Typography>
@@ -1593,7 +1591,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
             <FiUser size={18} /> Administrator
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Typography variant="caption" sx={{ color: "#6b7280" }}>
                 Name
               </Typography>
@@ -1601,7 +1599,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
                 {formData.admin.name}
               </Typography>
             </Grid>
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Typography variant="caption" sx={{ color: "#6b7280" }}>
                 Email
               </Typography>
@@ -1609,7 +1607,7 @@ const CreateAccountModal = ({ open, onClose, onSubmit, editData = null }) => {
                 {formData.admin.email}
               </Typography>
             </Grid>
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Typography variant="caption" sx={{ color: "#6b7280" }}>
                 Phone
               </Typography>

@@ -333,12 +333,8 @@ const FeaturesSection = () => {
           }}
         >
           {features.map((feature, index) => (
-            <Grid 
-              item 
-              key={index} 
-              xs={12} 
-              sm={6} 
-              md={4}
+            <Grid size={{ xs: 12, sm: 6, md: 4 }} 
+              key={index}
               sx={{
                 display: 'flex',
               }}

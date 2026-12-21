@@ -11,8 +11,7 @@ import Switch from "@mui/material/Switch";
 import InputAdornment from "@mui/material/InputAdornment";
 import { styled } from "@mui/material/styles";
 import { FiUser, FiPhone, FiMapPin, FiCalendar, FiUsers, FiCheck } from "react-icons/fi";
-import { NepaliDatePicker } from "nepali-datepicker-reactjs";
-import "nepali-datepicker-reactjs/dist/index.css";
+import NepaliDateField from "../../commonComponents/NepaliDateField";
 
 // Styled Components
 const inputStyles = {
@@ -283,7 +282,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
             <FiUser size={18} /> Basic Information
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="EMIS ID *"
@@ -303,7 +302,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="First Name *"
@@ -323,7 +322,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="Last Name *"
@@ -343,19 +342,17 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <DatePickerWrapper>
-                <CustomLabel>Date of Birth</CustomLabel>
-                <NepaliDatePicker
-                  inputClassName="form-control"
-                  className=""
-                  value={formData.dateOfBirth}
-                  onChange={(value) => handleChange({ target: { name: "dateOfBirth", value } })}
-                  options={{ calenderLocale: "ne", valueLocale: "en" }}
-                />
-              </DatePickerWrapper>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <NepaliDateField
+                label="Date of Birth (BS)"
+                name="dateOfBirth"
+                size="medium"
+                clearable
+                value={formData.dateOfBirth}
+                onChange={(value) => handleChange({ target: { name: "dateOfBirth", value } })}
+              />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 select
@@ -386,7 +383,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
             <FiUsers size={18} /> Guardian / Parent Information
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="Mother Name *"
@@ -406,7 +403,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="Guardian Name *"
@@ -426,7 +423,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="Guardian Phone *"
@@ -455,7 +452,7 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
             <FiMapPin size={18} /> Additional Information
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Address"
@@ -475,19 +472,17 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <DatePickerWrapper>
-                <CustomLabel>Admission Date</CustomLabel>
-                <NepaliDatePicker
-                  inputClassName="form-control"
-                  className=""
-                  value={formData.admissionDate}
-                  onChange={(value) => handleChange({ target: { name: "admissionDate", value } })}
-                  options={{ calenderLocale: "ne", valueLocale: "en" }}
-                />
-              </DatePickerWrapper>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <NepaliDateField
+                label="Admission Date (BS)"
+                name="admissionDate"
+                size="medium"
+                clearable
+                value={formData.admissionDate}
+                onChange={(value) => handleChange({ target: { name: "admissionDate", value } })}
+              />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>
                 <FormControlLabel
                   control={

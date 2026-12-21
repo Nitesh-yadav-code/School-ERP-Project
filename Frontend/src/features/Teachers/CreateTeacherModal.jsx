@@ -233,7 +233,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
                         <FiUser size={18} /> Teacher Information
                     </SectionTitle>
                     <Grid container spacing={2}>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <TextField
                                 fullWidth
                                 label="Full Name *"
@@ -253,7 +253,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
                                 }}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 label="Email *"
@@ -274,7 +274,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
                                 }}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 label="Phone"
@@ -292,7 +292,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
                                 }}
                             />
                         </Grid>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <FormControlLabel
                                 control={
                                     <Switch
@@ -348,7 +348,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
 
                     {formData.enableLogin && (
                         <Grid container spacing={2}>
-                            <Grid item xs={12} sm={6}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
                                 <TextField
                                     fullWidth
                                     label="Password *"
@@ -379,7 +379,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={6}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
                                 <TextField
                                     fullWidth
                                     label="Confirm Password *"
@@ -410,7 +410,7 @@ const CreateTeacherModal = ({ open, onClose, onSuccess, editData = null }) => {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12}>
+                            <Grid size={{ xs: 12 }}>
                                 <Typography variant="caption" sx={{ color: "#6b7280", display: "block", mt: -1 }}>
                                     💡 Teacher will be able to login with email and password. Default role: Teacher
                                 </Typography>

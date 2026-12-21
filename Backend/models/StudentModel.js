@@ -63,7 +63,12 @@ const studentSchema = new mongoose.Schema({
       type: Boolean,
       default: true,
     },
-}, { timestamps: true })
+}, { timestamps: true });
 
+// Prevent duplicate EMIS IDs within the same school
+studentSchema.index(
+  { accountId: 1, emisId: 1 },
+  { unique: true }
+);
 
-export default mongoose.model("Student", studentSchema)
+export default mongoose.model("Student", studentSchema);

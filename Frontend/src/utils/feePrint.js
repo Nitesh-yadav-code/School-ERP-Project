@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { formatBsDate, formatBsDateTime } from "./nepaliDate";
 
 /**
  * PDF generation for fee receipts and student statements.
@@ -14,15 +15,9 @@ const MODE_LABELS = {
 const money = (n) =>
     `Rs. ${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const fmtDate = (d) =>
-    d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+const fmtDate = (d) => formatBsDate(d, "medium");
 
-const fmtDateTime = (d) =>
-    d
-        ? new Date(d).toLocaleString("en-GB", {
-            day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-        })
-        : "-";
+const fmtDateTime = (d) => formatBsDateTime(d);
 
 /* ---------- amount in words (Indian / Nepali numbering) ---------- */
 const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven",

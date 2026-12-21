@@ -48,7 +48,7 @@ export const getTeacherAssignments = async (req, res) => {
     }
     if (req.user.role === "Teacher") {
       const teacher = await Teacher.findOne({
-        userId: req.user._id,
+        userId: req.user.id,
         accountId: req.tenantAccountId,
       });
       if (!teacher) {

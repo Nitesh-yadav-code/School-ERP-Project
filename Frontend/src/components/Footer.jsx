@@ -82,10 +82,7 @@ const Footer = () => {
 
       <Container maxWidth="lg">
         <Grid container spacing={4} justifyContent="space-evenly">
-          <Grid 
-            item 
-            xs={12} 
-            md={4}
+          <Grid size={{ xs: 12, md: 4 }}
             sx={{
               animation: `${fadeInUp} 0.6s ease-out`,
             }}
@@ -159,11 +156,7 @@ const Footer = () => {
           </Grid>
 
           {Object.entries(footerLinks).map(([category, links], index) => (
-            <Grid 
-              item 
-              xs={6} 
-              sm={3} 
-              md={2} 
+            <Grid size={{ xs: 6, sm: 3, md: 2 }} 
               key={category}
               sx={{
                 animation: `${fadeInUp} 0.6s ease-out ${index * 0.1}s`,

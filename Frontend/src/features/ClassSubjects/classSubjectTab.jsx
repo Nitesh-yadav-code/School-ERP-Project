@@ -243,7 +243,7 @@ const ClassSubjectsTab = ({
                     name="academicYear"
                     value={filters.academicYear}
                     onChange={handleFilterChange}
-                    placeholder="2024-25"
+                    placeholder="2083"
                     size="small"
                     sx={{ ...inputStyles, minWidth: 140, maxWidth: 160 }}
                 />

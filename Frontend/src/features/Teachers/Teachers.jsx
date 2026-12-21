@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import usePermissions from '../../hooks/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 import CommonTable from '../../commonComponents/CommonTable';
 import { FiEye, FiEdit, FiTrash2, FiFilter, FiUserPlus, FiBook, FiClipboard } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
@@ -36,11 +38,13 @@ const buttonArray = [
     { name: null, key: "excel", icon: <FaFileExcel /> },
     { name: null, key: "csv", icon: <FaFileCsv /> },
     { name: null, key: "pdf", icon: <FaFilePdf /> },
-    { name: "Add Teacher", key: "create_teacher", icon: <FiUserPlus /> },
+    { name: "Add Teacher", key: "create_teacher", icon: <FiUserPlus />, permission: "TEACHER_CREATE" },
     { name: "Filter", key: "filter", icon: <FiFilter /> },
 ];
 
 const Teachers = () => {
+    const { filter } = usePermissions();
+    const visibleButtons = useMemo(() => filter(buttonArray), [filter]);
     const [searchTerm, setSearchTerm] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [showFilter, setShowFilter] = useState(false);
@@ -99,34 +103,42 @@ const Teachers = () => {
             >
                 <FiEye fontSize="medium" style={{ color: "#22c55e" }} />
             </IconButton>
-            <IconButton
-                size="small"
-                onClick={() => handleActionClick("edit", rowData, index)}
-                title="Edit Teacher"
-            >
-                <FiEdit fontSize="medium" style={{ color: "#3b82f6" }} />
-            </IconButton>
-            <IconButton
-                size="small"
-                onClick={() => handleActionClick("assign", rowData, index)}
-                title="Assign to Class"
-            >
-                <FiBook fontSize="medium" style={{ color: "#8b5cf6" }} />
-            </IconButton>
-            <IconButton
-                size="small"
-                onClick={() => handleActionClick("view_assignments", rowData, index)}
-                title="View Assignments"
-            >
-                <FiClipboard fontSize="medium" style={{ color: "#06b6d4" }} />
-            </IconButton>
-            <IconButton
-                size="small"
-                onClick={() => handleActionClick("delete", rowData, index)}
-                title="Delete Teacher"
-            >
-                <FiTrash2 fontSize="medium" style={{ color: "#ef4444" }} />
-            </IconButton>
+            <PermissionGate permission="TEACHER_UPDATE">
+                <IconButton
+                    size="small"
+                    onClick={() => handleActionClick("edit", rowData, index)}
+                    title="Edit Teacher"
+                >
+                    <FiEdit fontSize="medium" style={{ color: "#3b82f6" }} />
+                </IconButton>
+            </PermissionGate>
+            <PermissionGate permission="TEACHER_ASSIGN">
+                <IconButton
+                    size="small"
+                    onClick={() => handleActionClick("assign", rowData, index)}
+                    title="Assign to Class"
+                >
+                    <FiBook fontSize="medium" style={{ color: "#8b5cf6" }} />
+                </IconButton>
+            </PermissionGate>
+            <PermissionGate permission="TEACHER_ASSIGN_VIEW">
+                <IconButton
+                    size="small"
+                    onClick={() => handleActionClick("view_assignments", rowData, index)}
+                    title="View Assignments"
+                >
+                    <FiClipboard fontSize="medium" style={{ color: "#06b6d4" }} />
+                </IconButton>
+            </PermissionGate>
+            <PermissionGate permission="TEACHER_DELETE">
+                <IconButton
+                    size="small"
+                    onClick={() => handleActionClick("delete", rowData, index)}
+                    title="Delete Teacher"
+                >
+                    <FiTrash2 fontSize="medium" style={{ color: "#ef4444" }} />
+                </IconButton>
+            </PermissionGate>
         </Box>
     );
 
@@ -209,7 +221,7 @@ const Teachers = () => {
             <Heading
                 title={"Teacher Management"}
                 showSearch={true}
-                buttonArray={buttonArray}
+                buttonArray={visibleButtons}
                 handleButtonAction={handleButtonAction}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}

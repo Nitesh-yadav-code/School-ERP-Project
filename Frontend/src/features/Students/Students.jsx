@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import usePermissions from '../../hooks/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 import CommonTable from '../../commonComponents/CommonTable';
 import { FiEye, FiEdit, FiTrash2, FiFilter, FiUserPlus, FiBookOpen, FiClock } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
@@ -61,11 +63,13 @@ const buttonArray = [
   { name: null, key: "excel", icon: <FaFileExcel /> },
   { name: null, key: "csv", icon: <FaFileCsv /> },
   { name: null, key: "pdf", icon: <FaFilePdf /> },
-  { name: "Create Student", key: "create_user", icon: <FiUserPlus /> },
+  { name: "Create Student", key: "create_user", icon: <FiUserPlus />, permission: "STUDENT_CREATE" },
   { name: "Filter", key: "filter", icon: <FiFilter /> },
 ];
 
 const Students = () => {
+  const { filter } = usePermissions();
+  const visibleButtons = useMemo(() => filter(buttonArray), [filter]);
   // Tab state
   const [activeTab, setActiveTab] = useState(0);
 
@@ -142,20 +146,24 @@ const Students = () => {
       >
         <FiEye fontSize="medium" style={{ color: "#22c55e" }} />
       </IconButton>
-      <IconButton
-        size="small"
-        onClick={() => handleActionClick("edit", rowData, index)}
-        title="Edit Student"
-      >
-        <FiEdit fontSize="medium" style={{ color: "#3b82f6" }} />
-      </IconButton>
-      <IconButton
-        size="small"
-        onClick={() => handleActionClick("enroll", rowData, index)}
-        title="Enroll Student"
-      >
-        <FiBookOpen fontSize="medium" style={{ color: "#8b5cf6" }} />
-      </IconButton>
+      <PermissionGate permission="STUDENT_UPDATE">
+        <IconButton
+          size="small"
+          onClick={() => handleActionClick("edit", rowData, index)}
+          title="Edit Student"
+        >
+          <FiEdit fontSize="medium" style={{ color: "#3b82f6" }} />
+        </IconButton>
+      </PermissionGate>
+      <PermissionGate permission="STUDENT_ENROLL">
+        <IconButton
+          size="small"
+          onClick={() => handleActionClick("enroll", rowData, index)}
+          title="Enroll Student"
+        >
+          <FiBookOpen fontSize="medium" style={{ color: "#8b5cf6" }} />
+        </IconButton>
+      </PermissionGate>
       <IconButton
         size="small"
         onClick={() => handleActionClick("history", rowData, index)}
@@ -163,13 +171,15 @@ const Students = () => {
       >
         <FiClock fontSize="medium" style={{ color: "#f59e0b" }} />
       </IconButton>
-      <IconButton
-        size="small"
-        onClick={() => handleActionClick("delete", rowData, index)}
-        title="Delete Student"
-      >
-        <FiTrash2 fontSize="medium" style={{ color: "#ef4444" }} />
-      </IconButton>
+      <PermissionGate permission="STUDENT_DELETE">
+        <IconButton
+          size="small"
+          onClick={() => handleActionClick("delete", rowData, index)}
+          title="Delete Student"
+        >
+          <FiTrash2 fontSize="medium" style={{ color: "#ef4444" }} />
+        </IconButton>
+      </PermissionGate>
     </Box>
   );
 
@@ -302,7 +312,7 @@ const Students = () => {
       <Heading
         title={"Student Management"}
         showSearch={activeTab === 0}
-        buttonArray={activeTab === 0 ? buttonArray : []}
+        buttonArray={activeTab === 0 ? visibleButtons : []}
         handleButtonAction={handleButtonAction}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}

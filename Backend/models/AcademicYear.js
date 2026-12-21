@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const AcademicYearSchema = new mongoose.Schema(
   {
     name: {
-      type: String, // "2024-25"
+      type: String, // e.g. "2083"
       required: true,
       trim: true,
     },

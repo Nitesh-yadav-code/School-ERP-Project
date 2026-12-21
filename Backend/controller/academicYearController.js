@@ -1,4 +1,5 @@
 import AcademicYear from "../models/AcademicYear.js";
+import { normalizeAcademicYear } from "../utils/nepalTime.js";
 
 /**
  * Create Academic Year
@@ -24,7 +25,7 @@ export const createAcademicYear = async (req, res) => {
     }
 
     const academicYear = await AcademicYear.create({
-      name,
+      name: normalizeAcademicYear(name),
       startDate,
       endDate,
       isCurrent: !!isCurrent,

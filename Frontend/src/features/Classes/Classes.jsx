@@ -13,8 +13,11 @@ import MenuItem from "@mui/material/MenuItem";
 import { styled } from "@mui/material/styles";
 import { FiPlus, FiBook, FiLayers, FiCalendar, FiEdit, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
+import usePermissions from "../../hooks/usePermissions";
+import PermissionGate from "../../components/PermissionGate";
 import AddClassModal from "./AddClassModal";
 import AddSectionModal from "./AddSectionModal";
+import ConfirmModal from "../../commonComponents/ConfirmModal";
 import classService from "../../services/classService";
 import sectionService from "../../services/sectionService";
 
@@ -183,25 +186,35 @@ const Classes = () => {
         }
     };
 
-    const handleDeleteClass = async (cls) => {
-        if (window.confirm(`Are you sure you want to delete class ${cls.name}?`)) {
-            try {
-                await classService.deleteClass(cls._id);
-                fetchClasses();
-            } catch (error) {
-                console.error("Failed to delete class", error);
-            }
-        }
+    const { can } = usePermissions();
+    const canUpdateSection = can("SECTION_UPDATE");
+    const canDeleteSection = can("SECTION_DELETE");
+    const [confirmTarget, setConfirmTarget] = useState(null);
+
+    const handleDeleteClass = (cls) => {
+        setConfirmTarget({ type: "class", item: cls });
     };
 
-    const handleDeleteSection = async (clsId, sec) => {
-        if (window.confirm(`Are you sure you want to delete section ${sec.name}?`)) {
-            try {
-                await sectionService.deleteSection(sec._id);
-                fetchSections(clsId);
-            } catch (error) {
-                console.error("Failed to delete section", error);
+    const handleDeleteSection = (clsId, sec) => {
+        setConfirmTarget({ type: "section", clsId, item: sec });
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!confirmTarget) return;
+        try {
+            if (confirmTarget.type === "class") {
+                await classService.deleteClass(confirmTarget.item._id);
+                toast.success("Class deleted successfully");
+                fetchClasses();
+            } else {
+                await sectionService.deleteSection(confirmTarget.item._id);
+                toast.success("Section deleted successfully");
+                fetchSections(confirmTarget.clsId);
             }
+        } catch (error) {
+            toast.error(error.response?.data?.message || `Failed to delete ${confirmTarget.type}`);
+        } finally {
+            setConfirmTarget(null);
         }
     };
 
@@ -238,12 +251,14 @@ const Classes = () => {
                             ))}
                         </TextField>
                     </FilterBox>
-                    <AddButton
-                        startIcon={<FiPlus size={18} />}
-                        onClick={() => setOpenAddClass(true)}
-                    >
-                        Add Class
-                    </AddButton>
+                    <PermissionGate permission="CLASS_CREATE">
+                        <AddButton
+                            startIcon={<FiPlus size={18} />}
+                            onClick={() => setOpenAddClass(true)}
+                        >
+                            Add Class
+                        </AddButton>
+                    </PermissionGate>
                 </Box>
             </PageHeader>
 
@@ -255,7 +270,7 @@ const Classes = () => {
             ) : filteredClasses.length > 0 ? (
                 <Grid container spacing={3}>
                     {filteredClasses.map((cls) => (
-                        <Grid item xs={12} sm={6} md={4} key={cls._id}>
+                        <Grid size={{ xs: 12, sm: 6, md: 4 }} key={cls._id}>
                             <ClassCard>
                                 <CardContent sx={{ flex: 1, p: 3 }}>
                                     {/* Class Header */}
@@ -275,12 +290,16 @@ const Classes = () => {
                                             </Box>
                                         </Box>
                                         <Box>
-                                            <IconButton size="small" title="Edit Class" onClick={() => { setEditClassData(cls); setOpenAddClass(true); }}>
-                                                <FiEdit size={16} style={{ color: "#3b82f6" }} />
-                                            </IconButton>
-                                            <IconButton size="small" title="Delete Class" onClick={() => handleDeleteClass(cls)}>
-                                                <FiTrash2 size={16} style={{ color: "#ef4444" }} />
-                                            </IconButton>
+                                            <PermissionGate permission="CLASS_UPDATE">
+                                                <IconButton size="small" title="Edit Class" onClick={() => { setEditClassData(cls); setOpenAddClass(true); }}>
+                                                    <FiEdit size={16} style={{ color: "#3b82f6" }} />
+                                                </IconButton>
+                                            </PermissionGate>
+                                            <PermissionGate permission="CLASS_DELETE">
+                                                <IconButton size="small" title="Delete Class" onClick={() => handleDeleteClass(cls)}>
+                                                    <FiTrash2 size={16} style={{ color: "#ef4444" }} />
+                                                </IconButton>
+                                            </PermissionGate>
                                         </Box>
                                     </ClassHeader>
 
@@ -304,8 +323,8 @@ const Classes = () => {
                                                         key={sec._id}
                                                         label={sec.name}
                                                         size="small"
-                                                        onClick={() => handleEditSection(cls, sec)}
-                                                        onDelete={() => handleDeleteSection(cls._id, sec)}
+                                                        onClick={canUpdateSection ? () => handleEditSection(cls, sec) : undefined}
+                                                        onDelete={canDeleteSection ? () => handleDeleteSection(cls._id, sec) : undefined}
                                                     />
                                                 ))}
                                             </Box>
@@ -317,13 +336,15 @@ const Classes = () => {
                                     </Box>
 
                                     {/* Add Section Button */}
-                                    <AddSectionButton
-                                        startIcon={<FiPlus size={16} />}
-                                        onClick={() => handleAddSection(cls)}
-                                        fullWidth
-                                    >
-                                        Add Section
-                                    </AddSectionButton>
+                                    <PermissionGate permission="SECTION_CREATE">
+                                        <AddSectionButton
+                                            startIcon={<FiPlus size={16} />}
+                                            onClick={() => handleAddSection(cls)}
+                                            fullWidth
+                                        >
+                                            Add Section
+                                        </AddSectionButton>
+                                    </PermissionGate>
                                 </CardContent>
                             </ClassCard>
                         </Grid>
@@ -367,6 +388,15 @@ const Classes = () => {
                     editData={editSectionData}
                 />
             )}
+
+            <ConfirmModal
+                open={Boolean(confirmTarget)}
+                onClose={() => setConfirmTarget(null)}
+                onConfirm={handleConfirmDelete}
+                action="Delete"
+                title={confirmTarget?.type === "class" ? "Delete Class" : "Delete Section"}
+                message={`Are you sure you want to delete ${confirmTarget?.type} "${confirmTarget?.item?.name}"?`}
+            />
         </Box>
     );
 };

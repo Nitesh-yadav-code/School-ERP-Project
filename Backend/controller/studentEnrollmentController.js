@@ -1,6 +1,8 @@
 import StudentEnrollment from "../models/StudentEnrollment.js";
 import FeeStructure from "../models/FeeStructure.js";
 import FeeAssignment from "../models/FeeAssignment.js";
+import AcademicYear from "../models/AcademicYear.js";
+import Section from "../models/Section.js";
 import { buildDueAssignments } from "../utils/feeHelpers.js";
 
 export const enrollStudent = async (req, res) => {
@@ -35,10 +37,16 @@ export const enrollStudent = async (req, res) => {
         ...(req.user?.role !== "SuperAdmin" && { accountId: req.tenantAccountId })
       });
 
+      const yearDoc = await AcademicYear.findOne({
+        name: academicYear,
+        accountId: req.tenantAccountId,
+      }).select("startDate").lean();
+
       const assignments = await buildDueAssignments({
         enrollments: [enrollment],
         fees: mandatoryFees,
         accountId: req.tenantAccountId,
+        academicYearStart: yearDoc?.startDate || null,
       });
 
       if (assignments.length > 0) {
@@ -107,15 +115,28 @@ export const changeSection = async (req, res)=> {
       query.accountId = req.tenantAccountId;
     }
 
-   const enrollment = await StudentEnrollment.findOneAndUpdate(
-      query, {sectionId : newSectionId}, {new: true})
-
-    if (!enrollment) {
+   const existingEnrollment = await StudentEnrollment.findOne(query);
+   if (!existingEnrollment) {
       return res.status(404).json({
         success: false,
         message: "Active enrollment not found",
       });
     }
+
+   const targetSection = await Section.findOne({
+      _id: newSectionId,
+      classId: existingEnrollment.classId,
+      accountId: existingEnrollment.accountId,
+   }).lean();
+   if (!targetSection) {
+      return res.status(400).json({
+        success: false,
+        message: "Target section does not belong to this student's class",
+      });
+    }
+
+   existingEnrollment.sectionId = newSectionId;
+   const enrollment = await existingEnrollment.save();
 
     return res.status(200).json({
       success: true,

@@ -12,3 +12,72 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* Polished global styling for Nepali (Bikram Sambat) datepicker popover */
+.nepali-date-picker .calender {
+  z-index: 1600 !important;
+  border-radius: 12px !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
+  padding: 14px !important;
+  min-width: 286px !important;
+  color: #374151 !important;
+  font-family: 'Inter', 'Roboto', 'Helvetica', 'Arial', sans-serif !important;
+  margin-top: 6px !important;
+}
+
+.nepali-date-picker .calender .calendar-controller {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.nepali-date-picker .calender .calendar-controller .control.month {
+  width: 96px !important;
+  border-radius: 6px 0 0 6px !important;
+  border-color: #e5e7eb !important;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.nepali-date-picker .calender .calendar-controller .control.year {
+  width: 72px !important;
+  border-radius: 0 6px 6px 0 !important;
+  border-color: #e5e7eb !important;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.nepali-date-picker .calender .calendar-controller .control .drop-down {
+  border-radius: 8px !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14) !important;
+  z-index: 1610 !important;
+}
+
+.nepali-date-picker .calender .calendar-controller .control.icon-today {
+  right: 26px !important;
+}
+
+.nepali-date-picker .calender .days .week .day,
+.nepali-date-picker .calender .days .day-list .day {
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+}
+
+.nepali-date-picker .calender .days .day-list .day:hover {
+  background-color: #eef2ff !important;
+  color: #4f46e5 !important;
+}
+
+.nepali-date-picker .calender .days .day-list .day.selected-day,
+.nepali-date-picker .calender .days .day-list .day.selected-day:hover {
+  background-color: #6366f1 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.nepali-date-picker .calender .days .day-list .day.today {
+  border: 1.5px solid #6366f1 !important;
+  color: #4f46e5 !important;
+  font-weight: 700 !important;
+}

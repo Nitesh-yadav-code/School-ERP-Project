@@ -15,10 +15,10 @@ const CustomTooltip = ({ active, payload, label }) => {
       <Box
         sx={{
           bgcolor: "#ffffff",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
+          border: "1px solid rgba(0, 0, 0, 0.08)",
           borderRadius: 2,
           p: 2,
-          boxShadow: "0 10px 40px rgba(0, 0, 0, 0.5)",
+          boxShadow: "0 10px 25px rgba(0, 0, 0, 0.12)",
         }}
       >
         <Typography variant="body2" fontWeight={600} sx={{ mb: 1 }}>
@@ -35,7 +35,7 @@ const CustomTooltip = ({ active, payload, label }) => {
               }}
             />
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              {entry.name}: ₹{(entry.value / 1000).toFixed(0)}K
+              {entry.name}: Rs. {(entry.value / 1000).toFixed(0)}K
             </Typography>
           </Box>
         ))}
@@ -120,8 +120,8 @@ export default function FeeChart() {
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
-                  tickFormatter={(value) => `₹${value / 1000}K`}
-                  width={50}
+                  tickFormatter={(value) => `Rs. ${value / 1000}K`}
+                  width={65}
                 />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(99, 102, 241, 0.1)" }} />
                 <Bar dataKey="collected" name="Collected" fill="#6366f1" radius={[6, 6, 0, 0]} />

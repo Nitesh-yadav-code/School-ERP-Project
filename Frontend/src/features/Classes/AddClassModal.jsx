@@ -44,7 +44,8 @@ const SectionTitle = styled(Typography)({
     gap: "8px",
 });
 
-const ACADEMIC_YEARS = ["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"];
+import { getAcademicYearOptions } from "../../utils/academicYear";
+const ACADEMIC_YEARS = getAcademicYearOptions();
 
 const AddClassModal = ({ open, onClose, onSuccess, editData }) => {
     const isEditMode = !!editData;
@@ -159,7 +160,7 @@ const AddClassModal = ({ open, onClose, onSuccess, editData }) => {
                         <FiBook size={18} /> Class Details
                     </SectionTitle>
                     <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 label="Class Name *"
@@ -179,7 +180,7 @@ const AddClassModal = ({ open, onClose, onSuccess, editData }) => {
                                 }}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 select
@@ -200,7 +201,7 @@ const AddClassModal = ({ open, onClose, onSuccess, editData }) => {
                                 ))}
                             </TextField>
                         </Grid>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                             <TextField
                                 fullWidth
                                 label="Notes"

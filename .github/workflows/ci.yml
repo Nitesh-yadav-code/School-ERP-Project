@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: Backend/package-lock.json
+      - run: npm ci
+      - name: Syntax check all backend files
+        run: |
+          for f in server.js utils/*.js middleware/*.js models/*.js routes/*.js controller/*.js scripts/*.js; do
+            node --check "$f"
+          done
+      - name: Run unit tests
+        run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: Frontend/package-lock.json
+      # --legacy-peer-deps required due to nepali-datepicker-reactjs peer dep on React 18
+      - run: npm ci --legacy-peer-deps
+      - name: Lint core modules
+        run: npx eslint src/utils/ src/hooks/ src/components/PermissionGate.jsx src/components/PermissionRoute.jsx src/components/sidebar.jsx src/components/top-nav.jsx src/components/login-page.jsx src/App.jsx src/main.jsx src/axiosSetup.js src/features/Settings/ src/features/Fees/ReceiptsTab.jsx src/features/Fees/DefaultersTab.jsx src/features/Fees/CollectionReportTab.jsx src/features/Fees/DayClosingTab.jsx
+      - name: Build production bundle
+        run: npm run build
+

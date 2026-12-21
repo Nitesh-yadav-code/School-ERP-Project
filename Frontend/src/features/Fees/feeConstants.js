@@ -1,3 +1,4 @@
+import { formatBsDate, formatBsDateTime } from "../../utils/nepaliDate";
 // Shared constants & helpers for the Fees module (UI side)
 
 export const PAYMENT_MODES = [
@@ -15,31 +16,28 @@ export const PAYMENT_MODES = [
 export const modeLabel = (value) =>
     PAYMENT_MODES.find((m) => m.value === value)?.label || (value ? value.toUpperCase() : "-");
 
+export const NEPAL_TZ = "Asia/Kathmandu";
+export const NEPAL_OFFSET = "+05:45";
+export const CURRENCY_SYMBOL = "Rs.";
+
 export const formatMoney = (n) =>
-    `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    `${CURRENCY_SYMBOL} ${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
-export const formatDate = (d) => {
-    if (!d) return "-";
-    return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-};
+export const formatDate = (d) => formatBsDate(d, "medium");
 
-export const formatDateTime = (d) => {
-    if (!d) return "-";
-    return new Date(d).toLocaleString("en-GB", {
-        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-    });
-};
+export const formatDateTime = (d) => formatBsDateTime(d);
 
-/** yyyy-mm-dd of a Date in the user's local time (what <input type="date"> uses) */
-export const toDateInput = (date = new Date()) => {
-    const d = new Date(date);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+const nepalDateFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: NEPAL_TZ, year: "numeric", month: "2-digit", day: "2-digit",
+});
 
-/** ISO instants for the start and end of a local calendar day (timezone safe for the API) */
+/** yyyy-mm-dd of a Date in Nepal time (Asia/Kathmandu) */
+export const toDateInput = (date = new Date()) => nepalDateFmt.format(new Date(date));
+
+/** ISO instants for the start and end of a Nepal calendar day (UTC+05:45) */
 export const dayBounds = (dateStr) => ({
-    from: new Date(`${dateStr}T00:00:00`).toISOString(),
-    to: new Date(`${dateStr}T23:59:59.999`).toISOString(),
+    from: new Date(`${dateStr}T00:00:00.000${NEPAL_OFFSET}`).toISOString(),
+    to: new Date(`${dateStr}T23:59:59.999${NEPAL_OFFSET}`).toISOString(),
 });
 
 /** ISO range covering [fromDateStr, toDateStr] inclusive */
@@ -56,24 +54,28 @@ export const DATE_PRESETS = [
     { key: "custom", label: "Custom" },
 ];
 
-/** Returns { from, to } as yyyy-mm-dd for a preset key */
+/** Returns { from, to } as yyyy-mm-dd in Nepal time (Asia/Kathmandu) for a preset key */
 export const presetRange = (key) => {
-    const now = new Date();
-    const day = (d) => toDateInput(d);
+    const todayStr = toDateInput(new Date());
+    const [y, m, d] = todayStr.split("-").map(Number);
+    const utcDay = new Date(Date.UTC(y, m - 1, d));
+    const fmt = (dt) => dt.toISOString().slice(0, 10);
     switch (key) {
         case "yesterday": {
-            const y = new Date(now); y.setDate(y.getDate() - 1);
-            return { from: day(y), to: day(y) };
+            const prev = new Date(utcDay);
+            prev.setUTCDate(prev.getUTCDate() - 1);
+            return { from: fmt(prev), to: fmt(prev) };
         }
         case "week": {
-            const s = new Date(now); s.setDate(s.getDate() - s.getDay()); // Sunday start
-            return { from: day(s), to: day(now) };
+            const start = new Date(utcDay);
+            start.setUTCDate(start.getUTCDate() - start.getUTCDay()); // Sunday start (Nepal week)
+            return { from: fmt(start), to: todayStr };
         }
         case "month":
-            return { from: day(new Date(now.getFullYear(), now.getMonth(), 1)), to: day(now) };
+            return { from: `${y}-${String(m).padStart(2, "0")}-01`, to: todayStr };
         case "today":
         default:
-            return { from: day(now), to: day(now) };
+            return { from: todayStr, to: todayStr };
     }
 };
 

@@ -9,6 +9,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { FiCheck } from "react-icons/fi";
 import { toast } from "react-toastify";
 import feeService from "../../services/feeService";
+import NepaliDateField from "../../commonComponents/NepaliDateField";
 
 const inputStyles = {
     "& .MuiOutlinedInput-root": {
@@ -112,7 +113,7 @@ const BulkFeeAssignmentModal = ({ open, onClose, onSuccess, classes, sections, f
             }
         >
             <Grid container spacing={2} sx={{ mt: 1 }}>
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                     <TextField
                         fullWidth
                         select
@@ -124,24 +125,23 @@ const BulkFeeAssignmentModal = ({ open, onClose, onSuccess, classes, sections, f
                     >
                         {feeStructures.map(fee => (
                             <MenuItem key={fee._id} value={fee._id}>
-                                {fee.name} - ₹{fee.amount} ({fee.frequency}) {fee.classId ? "" : "[Global]"}
+                                {fee.name} - Rs. {fee.amount?.toLocaleString("en-IN")} ({fee.frequency}) {fee.classId ? "" : "[Global]"}
                             </MenuItem>
                         ))}
                     </TextField>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                    <TextField
+                <Grid size={{ xs: 12, sm: 6 }}>
+                    <NepaliDateField
                         fullWidth
-                        type="date"
-                        label="Due Date *"
+                        required
+                        size="medium"
+                        label="Due Date (BS)"
                         name="dueDate"
                         value={formData.dueDate}
-                        onChange={handleChange}
-                        InputLabelProps={{ shrink: true }}
-                        sx={inputStyles}
+                        onChange={(value) => handleChange({ target: { name: "dueDate", value } })}
                     />
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                         fullWidth
                         select
@@ -157,7 +157,7 @@ const BulkFeeAssignmentModal = ({ open, onClose, onSuccess, classes, sections, f
                         ))}
                     </TextField>
                 </Grid>
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                     <TextField
                         fullWidth
                         label="Remarks (Optional)"

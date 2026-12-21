@@ -1,20 +1,36 @@
 import axios from "axios";
-// "https://school-erp-system-45i6.onrender.com/ // old
-// https://school-erp-project.onrender.com/ // new
 
 const api = axios.create({
-    // baseURL: "https://school-erp-project.onrender.com"
-    baseURL: "http://localhost:5000"
-})
-
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:5000",
+  timeout: 30000,
+});
 
 api.interceptors.request.use((config) => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`
+  const token = sessionStorage.getItem("token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || "";
+    const isLoginRequest = url.includes("/auth/user/login");
+
+    // Automatically log out if an authenticated request returns 401 (expired/invalid token)
+    if (status === 401 && !isLoginRequest) {
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("userName");
+      window.dispatchEvent(new CustomEvent("auth:expired"));
     }
 
-    return config;
-})
+    return Promise.reject(error);
+  }
+);
 
 export default api;

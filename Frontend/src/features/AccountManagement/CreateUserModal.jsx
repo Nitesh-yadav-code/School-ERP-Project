@@ -363,7 +363,7 @@ const CreateUserModal = ({ open, onClose, onSubmit, editData = null, accounts = 
             <FiUser size={18} /> Basic Information
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Full Name *"
@@ -383,7 +383,7 @@ const CreateUserModal = ({ open, onClose, onSubmit, editData = null, accounts = 
                 }}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Email Address *"
@@ -404,7 +404,7 @@ const CreateUserModal = ({ open, onClose, onSubmit, editData = null, accounts = 
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 select
@@ -425,7 +425,7 @@ const CreateUserModal = ({ open, onClose, onSubmit, editData = null, accounts = 
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>
                 <FormControlLabel
                   control={
@@ -497,7 +497,7 @@ const CreateUserModal = ({ open, onClose, onSubmit, editData = null, accounts = 
             {isEditMode ? "Change Password (Optional)" : "Set Password"}
           </SectionTitle>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label={isEditMode ? "New Password" : "Password *"}
@@ -523,7 +523,7 @@ const CreateUserModal = ({ open, onClose, onSubmit, editData = null, accounts = 
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 label="Confirm Password"

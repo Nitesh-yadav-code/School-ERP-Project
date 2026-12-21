@@ -149,8 +149,8 @@ const AssignTeacherModal = ({ open, onClose, teacher, onSuccess }) => {
         if (!formData.classSubjectId) newErrors.classSubjectId = "Subject is required";
         if (!formData.academicYear.trim()) {
             newErrors.academicYear = "Academic year is required";
-        } else if (!/^\d{4}-\d{2}$/.test(formData.academicYear)) {
-            newErrors.academicYear = "Format should be YYYY-YY (e.g., 2024-25)";
+        } else if (!/^\d{4}$/.test(formData.academicYear.trim())) {
+            newErrors.academicYear = "Format should be YYYY (e.g., 2083)";
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -250,7 +250,7 @@ const AssignTeacherModal = ({ open, onClose, teacher, onSuccess }) => {
                         <FiBook size={18} /> Assignment Details
                     </SectionTitle>
                     <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Box sx={{ flex: "1 1 180px", minWidth: 160 }}>
                             <TextField
                                 fullWidth
@@ -270,7 +270,7 @@ const AssignTeacherModal = ({ open, onClose, teacher, onSuccess }) => {
                             </TextField>
                             </Box>
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 label="Academic Year *"
@@ -278,8 +278,8 @@ const AssignTeacherModal = ({ open, onClose, teacher, onSuccess }) => {
                                 value={formData.academicYear}
                                 onChange={handleChange}
                                 error={!!errors.academicYear}
-                                helperText={errors.academicYear || "Format: 2024-25"}
-                                placeholder="2024-25"
+                                helperText={errors.academicYear || "Format: 2083"}
+                                placeholder="2083"
                                 sx={inputStyles}
                                 InputProps={{
                                     startAdornment: (
@@ -290,7 +290,7 @@ const AssignTeacherModal = ({ open, onClose, teacher, onSuccess }) => {
                                 }}
                             />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField
                                 fullWidth
                                 select
@@ -317,7 +317,7 @@ const AssignTeacherModal = ({ open, onClose, teacher, onSuccess }) => {
                                 ))}
                             </TextField>
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                             <Box sx={{ flex: "1 1 180px", minWidth: 160 }}>
                             <TextField
                                 fullWidth

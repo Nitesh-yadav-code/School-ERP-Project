@@ -44,22 +44,33 @@ const keyOf = (enrollmentId, feeStructureId, feeMonth) =>
  * Build the due lines for an enrollment from fee structures.
  * Monthly -> 12 installments, others -> 1 line. Lines that already exist are skipped,
  * which makes enroll / promote / re-run safe (idempotent).
+ * When `academicYearStart` is provided, monthly due dates anchor to the academic year
+ * instead of the student's admission date.
  */
-export const buildDueAssignments = async ({ enrollments, fees, accountId }) => {
+export const buildDueAssignments = async ({
+  enrollments,
+  fees,
+  accountId,
+  academicYearStart = null,
+  session = null,
+}) => {
   if (!enrollments.length || !fees.length) return [];
 
-  const existing = await FeeAssignment.find({
+  const q = FeeAssignment.find({
     studentEnrollmentId: { $in: enrollments.map((e) => e._id) },
     feeStructureId: { $in: fees.map((f) => f._id) },
   }).select("studentEnrollmentId feeStructureId feeMonth");
+  if (session) q.session(session);
+  const existing = await q;
 
   const existingKeys = new Set(
     existing.map((a) => keyOf(a.studentEnrollmentId, a.feeStructureId, a.feeMonth))
   );
 
-  const now = new Date();
+  const anchor = academicYearStart ? new Date(academicYearStart) : new Date();
+  const baseDate = Number.isNaN(anchor.getTime()) ? new Date() : anchor;
   const dueOffset = (monthsAhead) => {
-    const d = new Date(now);
+    const d = new Date(baseDate);
     d.setMonth(d.getMonth() + monthsAhead);
     return d;
   };
@@ -93,9 +104,9 @@ export const buildDueAssignments = async ({ enrollments, fees, accountId }) => {
 };
 
 /** Sum of recorded payments per assignment id -> Map<string, number> (source of truth). */
-export const getPaidMap = async (assignmentIds, accountId) => {
+export const getPaidMap = async (assignmentIds, accountId, session = null) => {
   if (!assignmentIds.length) return new Map();
-  const rows = await FeePayment.aggregate([
+  const agg = FeePayment.aggregate([
     {
       $match: {
         feeAssignmentId: { $in: assignmentIds.map((id) => new mongoose.Types.ObjectId(id)) },
@@ -105,15 +116,19 @@ export const getPaidMap = async (assignmentIds, accountId) => {
     },
     { $group: { _id: "$feeAssignmentId", paid: { $sum: "$amountPaid" } } },
   ]);
+  if (session) agg.session(session);
+  const rows = await agg;
   return new Map(rows.map((r) => [r._id.toString(), round2(r.paid)]));
 };
 
-/** Next sequential receipt number for a school, e.g. RCPT-000042. Atomic. */
-export const nextReceiptNo = async (accountId) => {
+/** Next sequential receipt number for a school, e.g. RCPT-000042. Atomic & transaction-safe. */
+export const nextReceiptNo = async (accountId, session = null) => {
+  const opts = { new: true, upsert: true };
+  if (session) opts.session = session;
   const counter = await Counter.findOneAndUpdate(
     { _id: `receipt:${accountId}` },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true }
+    opts
   );
   return `RCPT-${String(counter.seq).padStart(6, "0")}`;
 };

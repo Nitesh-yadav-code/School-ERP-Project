@@ -8,9 +8,10 @@ import "../models/StudentModel.js";
 import "../models/Class.js";
 import "../models/Section.js";
 import { getPaidMap, round2, getSchoolInfo, getUserName } from "../utils/feeHelpers.js";
+import { nepalDayBounds, NEPAL_TZ } from "../utils/nepalTime.js";
 
 /**
- * Fees collected per month for the last 12 months (dashboard chart)
+ * Fees collected per month for the last 12 months (dashboard chart, Nepal timezone)
  */
 export const getCollectionTrend = async (req, res) => {
   try {
@@ -28,7 +29,10 @@ export const getCollectionTrend = async (req, res) => {
       },
       {
         $group: {
-          _id: { y: { $year: "$paymentDate" }, m: { $month: "$paymentDate" } },
+          _id: {
+            y: { $year: { date: "$paymentDate", timezone: NEPAL_TZ } },
+            m: { $month: { date: "$paymentDate", timezone: NEPAL_TZ } },
+          },
           collected: { $sum: "$amountPaid" },
         },
       },
@@ -47,17 +51,9 @@ export const getCollectionTrend = async (req, res) => {
   }
 };
 
-const endOfToday = () => {
-  const d = new Date();
-  d.setHours(23, 59, 59, 999);
-  return d;
-};
+const endOfToday = () => nepalDayBounds().end;
 
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
+const startOfToday = () => nepalDayBounds().start;
 
 /**
  * Student Fee Summary
@@ -140,21 +136,20 @@ export const getStudentFeeSummary = async (req, res) => {
  */
 export const getFeeDefaulters = async (req, res) => {
   try {
-    const { classId, sectionId } = req.query;
+    const { classId, sectionId, academicYear } = req.query;
 
-    if (!classId || !sectionId) {
-      return res.status(400).json({
-        success: false,
-        message: "classId and sectionId are required",
-      });
-    }
-
-    const activeEnrollments = await StudentEnrollment.find({
-      classId,
-      sectionId,
+    const enrollQuery = {
       isActive: true,
       accountId: req.tenantAccountId,
-    }).populate("studentId", "firstName lastName");
+    };
+    if (classId && mongoose.isValidObjectId(classId)) enrollQuery.classId = classId;
+    if (sectionId && mongoose.isValidObjectId(sectionId)) enrollQuery.sectionId = sectionId;
+    if (academicYear) enrollQuery.academicYear = academicYear;
+
+    const activeEnrollments = await StudentEnrollment.find(enrollQuery)
+      .populate("studentId", "firstName lastName guardianPhone")
+      .populate("classId", "name")
+      .populate("sectionId", "name");
 
     if (!activeEnrollments.length) {
       return res.status(200).json({ success: true, defaulters: [] });
@@ -216,7 +211,12 @@ export const getFeeDefaulters = async (req, res) => {
         return {
           _id: enrollment._id,
           studentId: student._id,
-          name: `${student.firstName} ${student.lastName}`,
+          name: `${student.firstName} ${student.lastName}`.trim(),
+          guardianPhone: student.guardianPhone || "",
+          className: enrollment.classId?.name || "",
+          sectionName: enrollment.sectionId?.name || "",
+          rollNumber: enrollment.rollNumber || "",
+          academicYear: enrollment.academicYear || "",
           totalFee: round2(entry.totalFee),
           totalPaid: round2(entry.totalPaid),
           dueAmount,
@@ -375,10 +375,11 @@ const cashierTotalsForDay = async (accountId, range, collectedBy) => {
 export const getDayClosing = async (req, res) => {
   try {
     const { date } = req.query;
-    const range = parseRange(req.query);
-    if (!date || !DATE_RE.test(date) || !req.query.from || !req.query.to || !range) {
-      return res.status(400).json({ success: false, message: "date (YYYY-MM-DD), from and to are required" });
+    if (!date || !DATE_RE.test(date)) {
+      return res.status(400).json({ success: false, message: "date (YYYY-MM-DD) is required" });
     }
+    const { start, end } = nepalDayBounds(date);
+    const range = { from: start, to: end };
 
     const [totals, closings] = await Promise.all([
       cashierTotalsForDay(req.tenantAccountId, range),
@@ -430,12 +431,13 @@ export const getDayClosing = async (req, res) => {
 export const closeDay = async (req, res) => {
   try {
     const { date, note } = req.body;
-    const range = parseRange(req.body);
     const counted = round2(req.body.countedCash);
 
-    if (!date || !DATE_RE.test(date) || !req.body.from || !req.body.to || !range) {
-      return res.status(400).json({ success: false, message: "date (YYYY-MM-DD), from and to are required" });
+    if (!date || !DATE_RE.test(date)) {
+      return res.status(400).json({ success: false, message: "date (YYYY-MM-DD) is required" });
     }
+    const { start, end } = nepalDayBounds(date);
+    const range = { from: start, to: end };
     if (!Number.isFinite(counted) || counted < 0) {
       return res.status(400).json({ success: false, message: "countedCash must be 0 or more" });
     }

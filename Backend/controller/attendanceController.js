@@ -3,6 +3,7 @@ import Attendance from "../models/Attendance.js";
 import StudentEnrollment from "../models/StudentEnrollment.js";
 import Teacher from "../models/Teacher.js";
 import User from "../models/User.js";
+import { toNepalDateString } from "../utils/nepalTime.js";
 
 export const markAttendance = async (req, res) => {
   try {
@@ -16,10 +17,22 @@ export const markAttendance = async (req, res) => {
       });
     }
 
-    // Teacher validation
+    // Prevent marking attendance for future dates (in Nepal time)
+    const inputDateStr =
+      typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? date
+        : toNepalDateString(date);
+    if (inputDateStr > toNepalDateString()) {
+      return res.status(400).json({
+        success: false,
+        message: "Attendance cannot be marked for a future date.",
+      });
+    }
+
+    // Teacher validation (JWT payload stores `id`, not `_id`)
     if (req.user.role === "Teacher") {
       const teacher = await Teacher.findOne({
-        userId: req.user._id,
+        userId: req.user.id,
         accountId: req.tenantAccountId,
       });
 
@@ -31,7 +44,17 @@ export const markAttendance = async (req, res) => {
       }
     }
 
-    const enrollmentIds = enrollments.map(e => e.studentEnrollmentId);
+    const VALID_STATUSES = ["Present", "Absent", "Leave"];
+    for (const e of enrollments) {
+      if (!e?.studentEnrollmentId || !VALID_STATUSES.includes(e.status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Each entry must have a valid studentEnrollmentId and status (Present, Absent, Leave)",
+        });
+      }
+    }
+
+    const enrollmentIds = [...new Set(enrollments.map((e) => String(e.studentEnrollmentId)))];
 
     const validEnrollments = await StudentEnrollment.find({
       _id: { $in: enrollmentIds },
@@ -138,10 +161,13 @@ export const getAttendanceByClass = async (req, res) => {
 
     const result = enrollments.map(e => {
       const record = attendanceMap.get(e._id.toString());
+      const studentName = e.studentId
+        ? `${e.studentId.firstName} ${e.studentId.lastName}`.trim()
+        : "Deleted Student";
       return {
         studentEnrollmentId: e._id,
         rollNumber: e.rollNumber,
-        studentName: `${e.studentId.firstName} ${e.studentId.lastName}`,
+        studentName,
         status: record?.status || null,
         markedBy: record?.markedBy || null,
         date,

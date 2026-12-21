@@ -1,9 +1,7 @@
-import express from "express";
+import mongoose from "mongoose";
 import FeeStructure from "../models/FeeStructure.js";
 import FeeAssignment from "../models/FeeAssignment.js";
 import FeePayment from "../models/FeePayment.js";
-
-const router = express.Router();
 
 export const createFeeStructure = async (req, res) => {
   try {
@@ -115,60 +113,75 @@ export const updateFeeStructure = async (req, res) => {
 };
 
 export const deleteFeeStructure = async (req, res) => {
+  const session = await mongoose.startSession();
   try {
     const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid fee structure id" });
+    }
 
     const query = { _id: id };
-
     if (req.user.role !== "SuperAdmin") {
       query.accountId = req.tenantAccountId;
     }
 
-    const assignmentScope = {
-      feeStructureId: id,
-      ...(req.user.role !== "SuperAdmin" && { accountId: req.tenantAccountId }),
-    };
-    const assignmentIds = await FeeAssignment.find(assignmentScope).distinct("_id");
+    let statusCode = 200;
+    let body = null;
 
-    if (assignmentIds.length) {
-      const hasPayments = await FeePayment.exists({
-        feeAssignmentId: { $in: assignmentIds },
-        status: { $ne: "cancelled" },
-      });
-      if (hasPayments) {
-        return res.status(409).json({
-          success: false,
-          message:
-            "Payments have already been collected against this fee, so it cannot be deleted.",
-        });
+    await session.withTransaction(async () => {
+      const feeStructure = await FeeStructure.findOne(query).session(session);
+      if (!feeStructure) {
+        statusCode = 404;
+        body = { success: false, message: "Fee structure not found" };
+        return;
       }
-    }
 
-    const feeStructure = await FeeStructure.findOneAndDelete(query);
+      const assignmentIds = await FeeAssignment.find({
+        feeStructureId: id,
+        accountId: feeStructure.accountId,
+      })
+        .distinct("_id")
+        .session(session);
 
-    if (!feeStructure) {
-      return res.status(404).json({
-        success: false,
-        message: "Fee structure not found",
-      });
-    }
+      if (assignmentIds.length) {
+        const [hasPayments, hasCarried] = await Promise.all([
+          FeePayment.exists({ feeAssignmentId: { $in: assignmentIds } }).session(session),
+          FeeAssignment.exists({ _id: { $in: assignmentIds }, status: "carried" }).session(session),
+        ]);
 
-    if (assignmentIds.length) {
-      await FeeAssignment.deleteMany({ _id: { $in: assignmentIds } });
-    }
+        if (hasPayments || hasCarried) {
+          statusCode = 409;
+          body = {
+            success: false,
+            message: hasCarried
+              ? "Dues under this fee were already carried forward to a newer year, so it cannot be deleted."
+              : "Payments (active or cancelled) reference this fee structure, so it cannot be deleted for audit safety.",
+          };
+          return;
+        }
+      }
 
-    return res.status(200).json({
-      success: true,
-      message:
-        assignmentIds.length > 0
-          ? `Fee structure deleted along with ${assignmentIds.length} unpaid due(s).`
-          : "Fee structure deleted successfully",
+      await feeStructure.deleteOne({ session });
+      if (assignmentIds.length) {
+        await FeeAssignment.deleteMany({ _id: { $in: assignmentIds } }, { session });
+      }
+
+      body = {
+        success: true,
+        message:
+          assignmentIds.length > 0
+            ? `Fee structure deleted along with ${assignmentIds.length} unpaid due(s).`
+            : "Fee structure deleted successfully",
+      };
     });
+
+    return res.status(statusCode).json(body);
   } catch (error) {
     return res.status(500).json({
       success: false,
       message: error.message,
     });
+  } finally {
+    await session.endSession();
   }
 };
-export default router;

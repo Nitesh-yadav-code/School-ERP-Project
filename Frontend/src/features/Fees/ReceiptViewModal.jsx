@@ -11,6 +11,7 @@ import feeService from "../../services/feeService";
 import { downloadReceiptPdf, printReceiptPdf, amountInWords } from "../../utils/feePrint";
 import { formatMoney, formatDateTime, modeLabel } from "./feeConstants";
 import CancelReceiptModal from "./CancelReceiptModal";
+import PermissionGate from "../../components/PermissionGate";
 
 const Field = ({ label, value }) => (
     <Box sx={{ minWidth: 0 }}>
@@ -74,14 +75,16 @@ const ReceiptViewModal = ({ open, onClose, receiptId, onChanged, allowCancel = t
                     <Box sx={{ display: "flex", gap: 1, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
                         <Box>
                             {allowCancel && receipt && !cancelled && (
-                                <Button
-                                    id="open-cancel-receipt"
-                                    onClick={() => setCancelOpen(true)}
-                                    startIcon={<FiSlash />}
-                                    sx={{ color: "#dc2626", textTransform: "none", borderRadius: "10px" }}
-                                >
-                                    Cancel Receipt
-                                </Button>
+                                <PermissionGate anyPermissions={["FEE_RECEIPT_CANCEL", "FEE_ASSIGN_DELETE"]}>
+                                    <Button
+                                        id="open-cancel-receipt"
+                                        onClick={() => setCancelOpen(true)}
+                                        startIcon={<FiSlash />}
+                                        sx={{ color: "#dc2626", textTransform: "none", borderRadius: "10px" }}
+                                    >
+                                        Cancel Receipt
+                                    </Button>
+                                </PermissionGate>
                             )}
                         </Box>
                         <Box sx={{ display: "flex", gap: 1 }}>

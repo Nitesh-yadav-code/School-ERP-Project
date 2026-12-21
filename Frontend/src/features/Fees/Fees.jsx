@@ -1,14 +1,19 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { FiFilter, FiPlus } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
 import Heading from '../../commonComponents/Heading';
-import LoadingComponent from '../../commonComponents/Loader';
 import { exportData } from '../../utils/exportUtils';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
+import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
+import usePermissions from '../../hooks/usePermissions';
 import FeeStructureTab from './FeeStructure';
 import FeeAssignments from './FeeAssignments';
+import ReceiptsTab from './ReceiptsTab';
+import DefaultersTab from './DefaultersTab';
+import CollectionReportTab from './CollectionReportTab';
+import DayClosingTab from './DayClosingTab';
 
 // Styled Tabs
 const StyledTabs = styled(Tabs)({
@@ -28,13 +33,23 @@ const StyledTab = styled(Tab)({
     },
 });
 
-// Button arrays for Fee Structure tab
+// Button arrays for Fee Structure tab (filtered by permissions)
 const feeStructureButtonArray = [
     { name: null, key: "excel", icon: <FaFileExcel /> },
     { name: null, key: "csv", icon: <FaFileCsv /> },
     { name: null, key: "pdf", icon: <FaFilePdf /> },
-    { name: "Add Fee", key: "create_fee", icon: <FiPlus /> },
+    { name: "Add Fee", key: "create_fee", icon: <FiPlus />, permission: "FEE_STRUCTURE_CREATE" },
     { name: "Filter", key: "filter", icon: <FiFilter /> },
+];
+
+// Tab definitions filtered dynamically via usePermissions()
+const FEE_TABS = [
+    { key: "structure", label: "Fee Structure", permission: "FEE_STRUCTURE_VIEW" },
+    { key: "assignments", label: "Fee Assignments", permission: "FEE_VIEW" },
+    { key: "receipts", label: "Receipts", permission: "FEE_VIEW" },
+    { key: "defaulters", label: "Defaulters", permission: "FEE_DEFAULTER_VIEW" },
+    { key: "collections", label: "Collection Report", permission: "FEE_VIEW" },
+    { key: "closing", label: "Day Closing", permission: "FEE_VIEW" },
 ];
 
 // Fee Structure columns for export
@@ -47,9 +62,11 @@ const feeStructureColumns = [
 ];
 
 const Fees = () => {
-    // Tab state
+    const { filter } = usePermissions();
+    const visibleTabs = useMemo(() => filter(FEE_TABS), [filter]);
+    const visibleStructureButtons = useMemo(() => filter(feeStructureButtonArray), [filter]);
+
     const [activeTab, setActiveTab] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const [showFilter, setShowFilter] = useState(false);
 
@@ -60,14 +77,16 @@ const Fees = () => {
     // Modal states
     const [createModalOpen, setCreateModalOpen] = useState(false);
 
+    const safeIndex = activeTab < visibleTabs.length ? activeTab : 0;
+    const currentTabKey = visibleTabs[safeIndex]?.key;
+
     const handleTabChange = (event, newValue) => {
         setActiveTab(newValue);
         setSearchTerm("");
     };
 
-    // Handle button actions based on active tab
     const handleButtonAction = (action) => {
-        if (activeTab === 0) {
+        if (currentTabKey === "structure") {
             switch (action) {
                 case "create_fee":
                     setCreateModalOpen(true);
@@ -90,9 +109,8 @@ const Fees = () => {
         }
     };
 
-    // Search handler
     const handleSearch = useCallback((debouncedValue) => {
-        if (activeTab === 0) {
+        if (currentTabKey === "structure") {
             if (debouncedValue) {
                 const filtered = feeStructureData.filter(item =>
                     item.name?.toLowerCase().includes(debouncedValue.toLowerCase()) ||
@@ -103,35 +121,45 @@ const Fees = () => {
                 setFilteredFeeStructureData(feeStructureData);
             }
         }
-    }, [activeTab, feeStructureData]);
+    }, [currentTabKey, feeStructureData]);
 
-    // Callbacks for FeeStructureTab
     const handleFeeStructureDataChange = (data) => {
         setFeeStructureData(data);
         setFilteredFeeStructureData(data);
     };
 
+    if (visibleTabs.length === 0) {
+        return (
+            <Typography sx={{ p: 3, color: "#6b7280" }}>
+                You do not have permission to view any Fee Management sections.
+            </Typography>
+        );
+    }
+
     return (
         <>
-            <LoadingComponent isLoading={isLoading} />
             <Heading
                 title={"Fee Management"}
-                showSearch={true}
-                buttonArray={activeTab === 0 ? feeStructureButtonArray : []}
+                showSearch={currentTabKey === "structure"}
+                buttonArray={currentTabKey === "structure" ? visibleStructureButtons : []}
                 handleButtonAction={handleButtonAction}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
                 onSearch={handleSearch}
             />
 
-            {/* Tab Navigation */}
-            <StyledTabs value={activeTab} onChange={handleTabChange}>
-                <StyledTab label="Fee Structure" />
-                <StyledTab label="Fee Assignments" />
+            <StyledTabs
+                value={safeIndex}
+                onChange={handleTabChange}
+                variant="scrollable"
+                scrollButtons="auto"
+            >
+                {visibleTabs.map((t) => (
+                    <StyledTab key={t.key} label={t.label} />
+                ))}
             </StyledTabs>
 
-            {/* Tab Content */}
-            {activeTab === 0 && (
+            {currentTabKey === "structure" && (
                 <FeeStructureTab
                     showFilter={showFilter}
                     onCloseFilter={() => setShowFilter(false)}
@@ -143,7 +171,11 @@ const Fees = () => {
                 />
             )}
 
-            {activeTab === 1 && <FeeAssignments />}
+            {currentTabKey === "assignments" && <FeeAssignments />}
+            {currentTabKey === "receipts" && <ReceiptsTab />}
+            {currentTabKey === "defaulters" && <DefaultersTab />}
+            {currentTabKey === "collections" && <CollectionReportTab />}
+            {currentTabKey === "closing" && <DayClosingTab />}
         </>
     );
 };

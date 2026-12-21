@@ -9,19 +9,16 @@ import Button from "@mui/material/Button"
 import Typography from "@mui/material/Typography"
 import IconButton from "@mui/material/IconButton"
 import InputAdornment from "@mui/material/InputAdornment"
-import Checkbox from "@mui/material/Checkbox"
-import FormControlLabel from "@mui/material/FormControlLabel"
-import Divider from "@mui/material/Divider"
 import Fade from "@mui/material/Fade"
 import Zoom from "@mui/material/Zoom"
 import CircularProgress from "@mui/material/CircularProgress"
 import Visibility from "@mui/icons-material/Visibility"
 import VisibilityOff from "@mui/icons-material/VisibilityOff"
 import SchoolIcon from "@mui/icons-material/School"
-import GoogleIcon from "@mui/icons-material/Google"
 import EmailIcon from "@mui/icons-material/Email"
 import LockIcon from "@mui/icons-material/Lock"
 import { ThemeProvider, createTheme } from "@mui/material"
+import { toast } from "react-toastify"
 import { UserContext } from "./UserContext"
 import authService from "../services/authService"
 import { useNavigate } from "react-router-dom"
@@ -53,39 +50,36 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
-  const { setIsLoggedIn, login } = useContext(UserContext);
+  const { login } = useContext(UserContext);
 
   const navigate = useNavigate()
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setError("Please fill in all fields");
       return;
     }
 
     setLoading(true);
     try {
-      const res = await authService.login({ email, password });
+      const res = await authService.login({ email: email.trim(), password });
       const data = res.data;
 
-      if (res.status === 200) {
-        alert("Login successful!");
-        login(data.user, data.authToken)
-        localStorage.setItem("authToken", data.authToken);
-         localStorage.setItem('userName', data?.user?.name);
-        setIsLoggedIn(true);
-        navigate('/dashboard')
+      if (res.status === 200 && data?.authToken) {
+        login(data.user, data.authToken);
+        toast.success("Login successful!");
+        navigate("/dashboard");
       } else {
-        alert(data.message || "Login failed");
+        setError(data?.message || "Login failed");
       }
     } catch (error) {
-      console.error("Login error:", error);
-      alert(error.response?.data?.message || "Server error");
+      const message = error.response?.data?.message || "Server error";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -244,46 +238,6 @@ export default function LoginPage() {
                 </Typography>
               )}
 
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  mb: 3,
-                  flexWrap: "wrap",
-                  gap: 1,
-                }}
-              >
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      size="small"
-                      sx={{
-                        color: "text.secondary",
-                        "&.Mui-checked": { color: "primary.main" },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography variant="body2" color="text.secondary">
-                      Remember me
-                    </Typography>
-                  }
-                />
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "primary.main",
-                    cursor: "pointer",
-                    "&:hover": { textDecoration: "underline" },
-                  }}
-                >
-                  Forgot Password?
-                </Typography>
-              </Box>
-
               <Button
                 type="submit"
                 fullWidth
@@ -291,6 +245,7 @@ export default function LoginPage() {
                 size="large"
                 disabled={loading}
                 sx={{
+                  mt: 1,
                   py: 1.5,
                   background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
                   boxShadow: "0 8px 24px rgba(99, 102, 241, 0.3)",
@@ -312,48 +267,12 @@ export default function LoginPage() {
                 )}
               </Button>
 
-              <Divider sx={{ my: 3 }}>
-                <Typography variant="body2" color="text.secondary">
-                  OR
-                </Typography>
-              </Divider>
-
-              <Button
-                fullWidth
-                variant="outlined"
-                size="large"
-                startIcon={<GoogleIcon />}
-                sx={{
-                  py: 1.3,
-                  borderColor: "rgba(255, 255, 255, 0.15)",
-                  color: "text.primary",
-                  "&:hover": {
-                    borderColor: "rgba(255, 255, 255, 0.3)",
-                    bgcolor: "rgba(255, 255, 255, 0.05)",
-                  },
-                }}
-              >
-                Continue with Google
-              </Button>
-
               <Typography
                 variant="body2"
                 color="text.secondary"
                 sx={{ textAlign: "center", mt: 3 }}
               >
-                Don't have an account?{" "}
-                <Typography
-                  component="span"
-                  variant="body2"
-                  sx={{
-                    color: "primary.main",
-                    cursor: "pointer",
-                    fontWeight: 500,
-                    "&:hover": { textDecoration: "underline" },
-                  }}
-                >
-                  Contact Admin
-                </Typography>
+                Need help or forgot your password? Contact your school administrator.
               </Typography>
             </Box>
           </CardContent>

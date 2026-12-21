@@ -90,7 +90,7 @@ export default function KpiCards() {
   return (
     <Grid container sx={{ mt: 3, ml: 3 }} spacing={{ xs: 2, sm: 2, md: 3 }}>
       {kpiData.map((kpi, index) => (
-        <Grid item xs={6} sm={6} md={6} lg={3} key={kpi.title}>
+        <Grid size={{ xs: 6, sm: 6, md: 6, lg: 3 }} key={kpi.title}>
           <Grow in={show} timeout={500 + index * 100}>
             <Card
               sx={{

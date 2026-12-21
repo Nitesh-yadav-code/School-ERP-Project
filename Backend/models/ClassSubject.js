@@ -17,7 +17,7 @@ const ClassSubjectSchema = new mongoose.Schema({
     index: true,
   },
   academicYear: {
-    type: String, // 2024-25
+    type: String, // e.g. "2083"
     required: true,
   },
   isActive: {

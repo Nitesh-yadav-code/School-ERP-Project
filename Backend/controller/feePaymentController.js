@@ -50,7 +50,7 @@ const processPayments = async ({ lines, paymentMode, accountId, userId, meta = {
     throw new PaymentError("At least one fee line is required");
   }
 
-  // ---- 0. idempotency -------------------------------------------------------
+  // ---- 0. idempotency pre-check ---------------------------------------------
   if (idempotencyKey) {
     const existing = await Receipt.findOne({ accountId, idempotencyKey });
     if (existing) return { receipt: existing, duplicate: true };
@@ -61,7 +61,9 @@ const processPayments = async ({ lines, paymentMode, accountId, userId, meta = {
   const clean = lines.map((l) => {
     const id = l?.feeAssignmentId?.toString();
     const amountPaid = round2(l?.amountPaid);
-    if (!id) throw new PaymentError("feeAssignmentId is required for every line");
+    if (!id || !mongoose.isValidObjectId(id)) {
+      throw new PaymentError("Valid feeAssignmentId is required for every line");
+    }
     if (!Number.isFinite(amountPaid) || amountPaid <= 0) {
       throw new PaymentError("amountPaid must be greater than 0 for every line");
     }
@@ -70,133 +72,136 @@ const processPayments = async ({ lines, paymentMode, accountId, userId, meta = {
     return { id, amountPaid };
   });
 
-  const assignments = await FeeAssignment.find({
-    _id: { $in: clean.map((c) => c.id) },
-    accountId,
-  }).populate("feeStructureId", "name");
-
-  if (assignments.length !== clean.length) {
-    throw new PaymentError("One or more fee assignments were not found", 404);
-  }
-
-  // One receipt = one student
-  const enrollmentIds = new Set(assignments.map((a) => a.studentEnrollmentId.toString()));
-  if (enrollmentIds.size > 1) {
-    throw new PaymentError("A receipt can only cover fees of a single student");
-  }
-
-  const byId = new Map(assignments.map((a) => [a._id.toString(), a]));
-  const paidMap = await getPaidMap(clean.map((c) => c.id), accountId);
-
-  const errors = [];
-  clean.forEach(({ id, amountPaid }) => {
-    const a = byId.get(id);
-    const label = lineLabel(a);
-    if (a.status === "carried") {
-      errors.push(`${label}: balance was carried forward to the new year`);
-      return;
-    }
-    const remaining = round2(a.amount - (paidMap.get(id) || 0));
-    if (remaining <= 0) {
-      errors.push(`${label}: already fully paid`);
-    } else if (isOverpaid(remaining, amountPaid)) {
-      errors.push(`${label}: ₹${amountPaid} exceeds remaining ₹${remaining}`);
-    }
-  });
-
-  if (errors.length) {
-    throw new PaymentError(
-      `Payment not recorded. ${errors.join("; ")}. Please refresh and try again.`,
-      400,
-      errors
-    );
-  }
-
-  // Snapshot data for the immutable receipt
-  const enrollment = await StudentEnrollment.findById([...enrollmentIds][0])
-    .populate("studentId", "firstName lastName guardianName emisId")
-    .populate("classId", "name")
-    .populate("sectionId", "name");
   const collectedByName = await getUserName(userId);
-
-  // ---- 2. write payments & verify -------------------------------------------
-  const created = await FeePayment.insertMany(
-    clean.map(({ id, amountPaid }) => ({
-      feeAssignmentId: id,
-      amountPaid,
-      paymentMode,
-      collectedBy: userId,
-      status: "active",
-      accountId,
-    }))
-  );
-  const createdIds = created.map((p) => p._id);
-  const rollback = () => FeePayment.deleteMany({ _id: { $in: createdIds } });
+  const session = await mongoose.startSession();
+  let outcome = null;
 
   try {
-    // Another cashier may have paid the same fee meanwhile
-    const newPaidMap = await getPaidMap(clean.map((c) => c.id), accountId);
-    const over = clean.filter(({ id }) =>
-      isOverpaid(byId.get(id).amount, newPaidMap.get(id) || 0)
-    );
-    if (over.length) {
-      await rollback();
-      throw new PaymentError(
-        "Another payment was recorded for the same fee at the same time. Please refresh and retry.",
-        409
-      );
-    }
-
-    // ---- 3. receipt ---------------------------------------------------------
-    const receiptNo = await nextReceiptNo(accountId);
-    const student = enrollment?.studentId;
-
-    const receipt = new Receipt({
-      accountId,
-      receiptNo,
-      studentEnrollmentId: enrollment?._id || [...enrollmentIds][0],
-      studentId: student?._id,
-      studentName: student ? `${student.firstName} ${student.lastName}`.trim() : undefined,
-      guardianName: student?.guardianName,
-      emisId: student?.emisId,
-      className: enrollment?.classId?.name,
-      sectionName: enrollment?.sectionId?.name,
-      rollNumber: enrollment?.rollNumber,
-      academicYear: enrollment?.academicYear,
-      lines: clean.map(({ id, amountPaid }) => ({
-        feeAssignmentId: id,
-        description: lineLabel(byId.get(id)),
-        feeMonth: byId.get(id).feeMonth,
-        amount: amountPaid,
-      })),
-      totalAmount: round2(clean.reduce((s, c) => s + c.amountPaid, 0)),
-      paymentMode,
-      referenceNo: referenceNo?.trim() || undefined,
-      payerName: payerName?.trim() || undefined,
-      remarks: remarks?.trim() || undefined,
-      collectedBy: userId,
-      collectedByName,
-      idempotencyKey: idempotencyKey || undefined,
-    });
-
-    await FeePayment.updateMany(
-      { _id: { $in: createdIds } },
-      { $set: { receiptNo, receiptId: receipt._id } }
-    );
-
-    try {
-      await receipt.save();
-    } catch (saveErr) {
-      await rollback();
-      // Same idempotency key raced in parallel: hand back the winner's receipt
-      if (saveErr?.code === 11000 && idempotencyKey) {
-        const winner = await Receipt.findOne({ accountId, idempotencyKey });
-        if (winner) return { receipt: winner, duplicate: true };
+    await session.withTransaction(async () => {
+      if (idempotencyKey) {
+        const existing = await Receipt.findOne({ accountId, idempotencyKey }).session(session);
+        if (existing) {
+          outcome = { receipt: existing, duplicate: true };
+          return;
+        }
       }
-      throw saveErr;
-    }
 
-    try {
+      const assignments = await FeeAssignment.find({
+        _id: { $in: clean.map((c) => c.id) },
+        accountId,
+      })
+        .populate("feeStructureId", "name")
+        .session(session);
+
+      if (assignments.length !== clean.length) {
+        throw new PaymentError("One or more fee assignments were not found", 404);
+      }
+
+      // One receipt = one student
+      const enrollmentIds = new Set(assignments.map((a) => a.studentEnrollmentId.toString()));
+      if (enrollmentIds.size > 1) {
+        throw new PaymentError("A receipt can only cover fees of a single student");
+      }
+
+      const byId = new Map(assignments.map((a) => [a._id.toString(), a]));
+      const paidMap = await getPaidMap(clean.map((c) => c.id), accountId, session);
+
+      const errors = [];
+      clean.forEach(({ id, amountPaid }) => {
+        const a = byId.get(id);
+        const label = lineLabel(a);
+        if (a.status === "carried") {
+          errors.push(`${label}: balance was carried forward to the new year`);
+          return;
+        }
+        const remaining = round2(a.amount - (paidMap.get(id) || 0));
+        if (remaining <= 0) {
+          errors.push(`${label}: already fully paid`);
+        } else if (isOverpaid(remaining, amountPaid)) {
+          errors.push(`${label}: Rs. ${amountPaid} exceeds remaining Rs. ${remaining}`);
+        }
+      });
+
+      if (errors.length) {
+        throw new PaymentError(
+          `Payment not recorded. ${errors.join("; ")}. Please refresh and try again.`,
+          400,
+          errors
+        );
+      }
+
+      // Snapshot data for the immutable receipt
+      const enrollment = await StudentEnrollment.findById([...enrollmentIds][0])
+        .populate("studentId", "firstName lastName guardianName emisId")
+        .populate("classId", "name")
+        .populate("sectionId", "name")
+        .session(session);
+
+      // ---- 2. atomic receipt counter + payments + assignment updates --------
+      const receiptNo = await nextReceiptNo(accountId, session);
+      const student = enrollment?.studentId;
+      const receiptId = new mongoose.Types.ObjectId();
+
+      const created = await FeePayment.insertMany(
+        clean.map(({ id, amountPaid }) => ({
+          feeAssignmentId: id,
+          amountPaid,
+          paymentMode,
+          receiptNo,
+          receiptId,
+          collectedBy: userId,
+          status: "active",
+          accountId,
+        })),
+        { session }
+      );
+
+      // Guard concurrent overpayment inside the transaction
+      const newPaidMap = await getPaidMap(clean.map((c) => c.id), accountId, session);
+      const over = clean.filter(({ id }) =>
+        isOverpaid(byId.get(id).amount, newPaidMap.get(id) || 0)
+      );
+      if (over.length) {
+        throw new PaymentError(
+          "Another payment was recorded for the same fee at the same time. Please refresh and retry.",
+          409
+        );
+      }
+
+      const [receipt] = await Receipt.create(
+        [
+          {
+            _id: receiptId,
+            accountId,
+            receiptNo,
+            studentEnrollmentId: enrollment?._id || [...enrollmentIds][0],
+            studentId: student?._id,
+            studentName: student ? `${student.firstName} ${student.lastName}`.trim() : undefined,
+            guardianName: student?.guardianName,
+            emisId: student?.emisId,
+            className: enrollment?.classId?.name,
+            sectionName: enrollment?.sectionId?.name,
+            rollNumber: enrollment?.rollNumber,
+            academicYear: enrollment?.academicYear,
+            lines: clean.map(({ id, amountPaid }) => ({
+              feeAssignmentId: id,
+              description: lineLabel(byId.get(id)),
+              feeMonth: byId.get(id).feeMonth,
+              amount: amountPaid,
+            })),
+            totalAmount: round2(clean.reduce((s, c) => s + c.amountPaid, 0)),
+            paymentMode,
+            referenceNo: referenceNo?.trim() || undefined,
+            payerName: payerName?.trim() || undefined,
+            remarks: remarks?.trim() || undefined,
+            collectedBy: userId,
+            collectedByName,
+            idempotencyKey: idempotencyKey || undefined,
+          },
+        ],
+        { session }
+      );
+
       await FeeAssignment.bulkWrite(
         clean.map(({ id }) => {
           const a = byId.get(id);
@@ -207,26 +212,30 @@ const processPayments = async ({ lines, paymentMode, accountId, userId, meta = {
               update: { $set: { paidAmount: paid, status: computeStatus(a.amount, paid) } },
             },
           };
-        })
+        }),
+        { session }
       );
-    } catch (updateErr) {
-      await rollback();
-      await Receipt.deleteOne({ _id: receipt._id });
-      throw updateErr;
-    }
 
-    return {
-      receipt,
-      payments: created,
-      statuses: clean.map(({ id }) => ({
-        feeAssignmentId: id,
-        status: computeStatus(byId.get(id).amount, newPaidMap.get(id) || 0),
-      })),
-    };
+      outcome = {
+        receipt,
+        payments: created,
+        statuses: clean.map(({ id }) => ({
+          feeAssignmentId: id,
+          status: computeStatus(byId.get(id).amount, newPaidMap.get(id) || 0),
+        })),
+      };
+    });
   } catch (err) {
-    if (!(err instanceof PaymentError)) await rollback(); // idempotent
+    if (err?.code === 11000 && idempotencyKey) {
+      const winner = await Receipt.findOne({ accountId, idempotencyKey });
+      if (winner) return { receipt: winner, duplicate: true };
+    }
     throw err;
+  } finally {
+    await session.endSession();
   }
+
+  return outcome;
 };
 
 const sendError = (res, error) =>
@@ -472,71 +481,80 @@ export const cancelReceipt = async (req, res) => {
     }
 
     const accountId = req.tenantAccountId;
-    const receipt = await Receipt.findOne({ _id: receiptId, accountId });
-    if (!receipt) {
-      return res.status(404).json({ success: false, message: "Receipt not found" });
-    }
-    if (receipt.status === "cancelled") {
-      return res.status(409).json({ success: false, message: "This receipt is already cancelled" });
-    }
-
-    // Dues carried into a new year were closed using this payment: reversing it would break that balance
-    const assignmentIds = receipt.lines.map((l) => l.feeAssignmentId);
-    const carried = await FeeAssignment.countDocuments({ _id: { $in: assignmentIds }, status: "carried" });
-    if (carried > 0) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Part of this receipt belongs to a year whose balance was already carried forward, so it can no longer be cancelled.",
-      });
-    }
-
-    // Atomically claim the cancellation (protects against double cancel)
     const cancelledByName = await getUserName(req.user.id);
-    const claimed = await Receipt.findOneAndUpdate(
-      { _id: receiptId, accountId, status: "active" },
-      {
-        $set: {
-          status: "cancelled",
-          cancelledAt: new Date(),
-          cancelledBy: req.user.id,
-          cancelledByName,
-          cancelReason: reason,
-        },
-      },
-      { new: true }
-    );
-    if (!claimed) {
-      return res.status(409).json({ success: false, message: "This receipt is already cancelled" });
-    }
+    const session = await mongoose.startSession();
+    let claimed = null;
 
-    // Reverse payments: by receiptId, with receiptNo fallback for safety
-    await FeePayment.updateMany(
-      { accountId, $or: [{ receiptId: receipt._id }, { receiptNo: receipt.receiptNo }] },
-      { $set: { status: "cancelled", cancelledAt: new Date() } }
-    );
+    try {
+      await session.withTransaction(async () => {
+        const receipt = await Receipt.findOne({ _id: receiptId, accountId }).session(session);
+        if (!receipt) {
+          throw new PaymentError("Receipt not found", 404);
+        }
+        if (receipt.status === "cancelled") {
+          throw new PaymentError("This receipt is already cancelled", 409);
+        }
 
-    // Re-open the fees
-    const paidMap = await getPaidMap(assignmentIds.map(String), accountId);
-    const assignments = await FeeAssignment.find({ _id: { $in: assignmentIds }, accountId });
-    await FeeAssignment.bulkWrite(
-      assignments.map((a) => {
-        const paid = paidMap.get(a._id.toString()) || 0;
-        return {
-          updateOne: {
-            filter: { _id: a._id },
-            update: { $set: { paidAmount: paid, status: computeStatus(a.amount, paid) } },
+        const assignmentIds = receipt.lines.map((l) => l.feeAssignmentId);
+        const carried = await FeeAssignment.countDocuments({
+          _id: { $in: assignmentIds },
+          status: "carried",
+        }).session(session);
+        if (carried > 0) {
+          throw new PaymentError(
+            "Part of this receipt belongs to a year whose balance was already carried forward, so it can no longer be cancelled.",
+            409
+          );
+        }
+
+        claimed = await Receipt.findOneAndUpdate(
+          { _id: receiptId, accountId, status: "active" },
+          {
+            $set: {
+              status: "cancelled",
+              cancelledAt: new Date(),
+              cancelledBy: req.user.id,
+              cancelledByName,
+              cancelReason: reason,
+            },
           },
-        };
-      })
-    );
+          { new: true, session }
+        );
+        if (!claimed) {
+          throw new PaymentError("This receipt is already cancelled", 409);
+        }
+
+        await FeePayment.updateMany(
+          { accountId, $or: [{ receiptId: receipt._id }, { receiptNo: receipt.receiptNo }] },
+          { $set: { status: "cancelled", cancelledAt: new Date() } },
+          { session }
+        );
+
+        const paidMap = await getPaidMap(assignmentIds.map(String), accountId, session);
+        const assignments = await FeeAssignment.find({ _id: { $in: assignmentIds }, accountId }).session(session);
+        await FeeAssignment.bulkWrite(
+          assignments.map((a) => {
+            const paid = paidMap.get(a._id.toString()) || 0;
+            return {
+              updateOne: {
+                filter: { _id: a._id },
+                update: { $set: { paidAmount: paid, status: computeStatus(a.amount, paid) } },
+              },
+            };
+          }),
+          { session }
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
 
     return res.status(200).json({
       success: true,
-      message: `Receipt ${claimed.receiptNo} cancelled and ₹${claimed.totalAmount} re-opened as due.`,
+      message: `Receipt ${claimed.receiptNo} cancelled and Rs. ${claimed.totalAmount} re-opened as due.`,
       receipt: claimed,
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    return sendError(res, error);
   }
 };
