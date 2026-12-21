@@ -22,6 +22,7 @@ import studentEnrollmentRoutes from "./routes/studentEnrollmentRoutes.js";
 import feeStructureRoutes from "./routes/feeStructureRoutes.js";
 import feeAssignmentRoutes from "./routes/feeAssignmentRoutes.js";
 import feePaymentRoutes from "./routes/feePaymentRoutes.js";
+import feeReportRoutes from "./routes/feeReportRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -53,6 +54,7 @@ app.use(`${API_BASE}/attendance-report`, attendanceReportRoutes);
 app.use(`${API_BASE}/fee-structure`, feeStructureRoutes);
 app.use(`${API_BASE}/fee-assignment`, feeAssignmentRoutes);
 app.use(`${API_BASE}/fee-payment`, feePaymentRoutes);
+app.use(`${API_BASE}/fee-report`, feeReportRoutes);
 app.use(`${API_BASE}/dashboard`, dashboardRoutes);
 
 // Health check

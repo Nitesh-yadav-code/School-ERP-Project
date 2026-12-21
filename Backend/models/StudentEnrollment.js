@@ -44,6 +44,17 @@ const StudentEnrollmentSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    feeConcessionPercentage: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+    
+    feeConcessionReason: {
+      type: String,
+    },
   },
   { timestamps: true }
 );

@@ -74,6 +74,7 @@ export const getDashboardStats = async (req, res) => {
       {
         $match: {
           accountId,
+          status: { $ne: "cancelled" },
           paymentDate: { $gte: monthStart, $lte: monthEnd },
         },
       },
@@ -89,7 +90,7 @@ export const getDashboardStats = async (req, res) => {
       monthlyFeesAgg.length > 0 ? monthlyFeesAgg[0].total : 0;
 
     // 6️⃣ Recent Payments (last 5)
-    const recentPayments = await FeePayment.find({ accountId })
+    const recentPayments = await FeePayment.find({ accountId, status: { $ne: "cancelled" } })
       .sort({ paymentDate: -1 })
       .limit(5)
       .populate({
@@ -121,12 +122,19 @@ export const getDashboardStats = async (req, res) => {
 
     // 8️⃣ Total Pending Fees (global)
     const pendingFeesAgg = await FeeAssignment.aggregate([
-      { $match: { accountId } },
+      { $match: { accountId, status: { $ne: "carried" } } },
       {
         $lookup: {
           from: "feepayments",
-          localField: "_id",
-          foreignField: "feeAssignmentId",
+          let: { assignmentId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$feeAssignmentId", "$$assignmentId"] },
+                status: { $ne: "cancelled" },
+              },
+            },
+          ],
           as: "payments",
         },
       },

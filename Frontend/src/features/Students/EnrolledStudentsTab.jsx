@@ -8,7 +8,7 @@ import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
 import CircularProgress from "@mui/material/CircularProgress";
 import { styled } from "@mui/material/styles";
-import { FiRefreshCw, FiArrowUpCircle, FiRepeat } from "react-icons/fi";
+import { FiRefreshCw, FiArrowUpCircle, FiEdit2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import CommonTable from "../../commonComponents/CommonTable";
 import classService from "../../services/classService";
@@ -75,7 +75,7 @@ const columns = [
     },
 ];
 
-const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick }) => {
+const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick, refreshTrigger }) => {
     const [loading, setLoading] = useState(false);
     const [classes, setClasses] = useState([]);
     const [sections, setSections] = useState([]);
@@ -122,7 +122,6 @@ const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick }) => {
 
     const fetchEnrolledStudents = async () => {
         if (!filters.classId || !filters.sectionId || !filters.academicYear) {
-            toast.warning("Please select Class, Section, and Academic Year");
             return;
         }
 
@@ -152,6 +151,12 @@ const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick }) => {
         }
     };
 
+    useEffect(() => {
+        if (refreshTrigger > 0) {
+            fetchEnrolledStudents();
+        }
+    }, [refreshTrigger]);
+
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
         setFilters(prev => ({ ...prev, [name]: value }));
@@ -178,9 +183,9 @@ const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick }) => {
             <IconButton
                 size="small"
                 onClick={() => onChangeSectionClick && onChangeSectionClick(rowData)}
-                title="Change Section"
+                title="Update Enrollment"
             >
-                <FiRepeat fontSize="medium" style={{ color: "#f59e0b" }} />
+                <FiEdit2 fontSize="medium" style={{ color: "#3b82f6" }} />
             </IconButton>
         </Box>
     );
@@ -240,18 +245,29 @@ const EnrolledStudentsTab = ({ onChangeSectionClick, onPromoteClick }) => {
                 </TextField>
 
                 <TextField
+                    select
                     label="Academic Year"
                     name="academicYear"
                     value={filters.academicYear}
                     onChange={handleFilterChange}
-                    placeholder="2024-25"
                     size="small"
-                    sx={{ ...inputStyles, width: 120 }}
-                />
+                    sx={{ ...inputStyles, width: 140 }}
+                >
+                    <MenuItem value=""><em>Select Year</em></MenuItem>
+                    {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                        <MenuItem key={year} value={year}>{year}</MenuItem>
+                    ))}
+                </TextField>
 
                 <Button
                     variant="contained"
-                    onClick={fetchEnrolledStudents}
+                    onClick={() => {
+                        if (!filters.classId || !filters.sectionId || !filters.academicYear) {
+                            toast.warning("Please select Class, Section, and Academic Year");
+                            return;
+                        }
+                        fetchEnrolledStudents();
+                    }}
                     disabled={loading}
                     startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <FiRefreshCw size={16} />}
                     sx={{

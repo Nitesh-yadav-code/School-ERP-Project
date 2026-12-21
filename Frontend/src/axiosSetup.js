@@ -3,8 +3,8 @@ import axios from "axios";
 // https://school-erp-project.onrender.com/ // new
 
 const api = axios.create({
-    baseURL: "https://school-erp-project.onrender.com"
-    // baseURL: "http://localhost:5000"
+    // baseURL: "https://school-erp-project.onrender.com"
+    baseURL: "http://localhost:5000"
 })
 
 

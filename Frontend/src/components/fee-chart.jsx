@@ -56,32 +56,8 @@ export default function FeeChart() {
 
   const fetchFeeData = async () => {
     try {
-      const res = await feeService.getFeeReport()
-      const payments = res.data.payments
-
-      // Group payments by month
-      const monthlyData = {}
-      payments.forEach(payment => {
-        const date = new Date(payment.createdAt)
-        const month = date.toLocaleString('default', { month: 'short' })
-
-        if (!monthlyData[month]) {
-          monthlyData[month] = { month, collected: 0, pending: 0 }
-        }
-        monthlyData[month].collected += payment.amountPaid
-        // Pending logic is tricky without knowing total due per month per student.
-        // Assuming for now we only track collected. 
-        // Or we can use a fixed random/estimated pending for demo if backend doesn't provide it per month.
-        // But wait, getDashboardStats gave us pendingFees per class.
-        // Here we need monthly trend.
-        // I'll just show collected for now, and maybe 0 for pending or remove pending bar if data unavailable.
-        // Or I can try to estimate pending if I knew total expected.
-        // Let's just show collected.
-      })
-
-      // Convert to array and sort by month (simple sort for now, might need better logic for year boundary)
-      const chartData = Object.values(monthlyData)
-      setData(chartData)
+      const res = await feeService.getCollectionTrend()
+      setData(res.data.trend || [])
     } catch (error) {
       console.error("Error fetching fee data:", error)
     }

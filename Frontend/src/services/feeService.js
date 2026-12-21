@@ -1,11 +1,6 @@
 import api from "../axiosSetup";
 
 const feeService = {
-    // Fee Setup (simple per-class fees)
-    createFeeSetup: (data) => api.post("/api/v1/feeSetup", data),
-    getFeeByClass: (classId) => api.get(`/api/v1/fee-structure/${classId}`),
-    updateFeeSetup: (classId, data) => api.put(`/api/v1/feeSetup/${classId}`, data),
-
     // Fee Structure (detailed fee types per class/year)
     createFeeStructure: (data) => api.post("/api/v1/fee-structure", data),
     getFeeStructures: (params) => api.get("/api/v1/fee-structure", { params }),
@@ -14,18 +9,31 @@ const feeService = {
 
     // Fee Assignments (assign fees to students)
     assignFees: (data) => api.post("/api/v1/fee-assignment/assign", data),
+    bulkAssignFees: (data) => api.post("/api/v1/fee-assignment/bulk", data),
     getFeesByEnrollment: (enrollmentId) => api.get(`/api/v1/fee-assignment/enrollment/${enrollmentId}`),
     updateFeeAssignment: (id, data) => api.put(`/api/v1/fee-assignment/${id}`, data),
     deleteFeeAssignment: (id) => api.delete(`/api/v1/fee-assignment/${id}`),
 
     // Fee Payments
     makePayment: (data) => api.post("/api/v1/fee-payment/pay", data),
+    bulkPay: (data) => api.post("/api/v1/fee-payment/bulk-pay", data),
     getPaymentsByAssignment: (assignmentId) => api.get(`/api/v1/fee-payment/assignment/${assignmentId}`),
 
-    // Legacy endpoints
-    payFees: (data) => api.post("/api/v1/fees/pay", data),
-    getFeesByStudent: (studentId) => api.get(`/api/v1/fees/student/${studentId}`),
-    getFeeReport: () => api.get("/api/v1/fees/report"),
+    // Receipts
+    getReceipts: (params) => api.get("/api/v1/fee-payment/receipts", { params }),
+    getReceipt: (id) => api.get(`/api/v1/fee-payment/receipts/${id}`),
+    cancelReceipt: (id, reason) => api.post(`/api/v1/fee-payment/receipts/${id}/cancel`, { reason }),
+
+    // Reports
+    getStudentFeeSummary: (enrollmentId) => api.get(`/api/v1/fee-report/student/${enrollmentId}`),
+    getDefaulters: (params) => api.get("/api/v1/fee-report/defaulters", { params }),
+    getCollectionTrend: () => api.get("/api/v1/fee-report/collection-trend"),
+    getCollectionReport: (params) => api.get("/api/v1/fee-report/collections", { params }),
+    getStatement: (enrollmentId) => api.get(`/api/v1/fee-report/statement/${enrollmentId}`),
+
+    // Day-end closing
+    getDayClosing: (params) => api.get("/api/v1/fee-report/day-closing", { params }),
+    closeDay: (data) => api.post("/api/v1/fee-report/day-closing", data),
 };
 
 export default feeService;

@@ -7,6 +7,7 @@ import IconButton from "@mui/material/IconButton";
 import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
+import Checkbox from "@mui/material/Checkbox";
 import CircularProgress from "@mui/material/CircularProgress";
 import { styled } from "@mui/material/styles";
 import {
@@ -21,6 +22,7 @@ import {
 import { toast } from "react-toastify";
 import feeService from "../../services/feeService";
 import ConfirmModal from "../../commonComponents/ConfirmModal";
+import CollectPaymentModal from "./CollectPaymentModal";
 
 const SectionBox = styled(Box)({
     backgroundColor: "#f9fafb",
@@ -128,6 +130,8 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
     const [loading, setLoading] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selectedFee, setSelectedFee] = useState(null);
+    const [selectedForPayment, setSelectedForPayment] = useState([]);
+    const [paymentModalOpen, setPaymentModalOpen] = useState(false);
 
     const fees = studentData?.fees || [];
 
@@ -185,8 +189,23 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
         }
     };
 
+    const handleTogglePaymentSelect = (feeId) => {
+        setSelectedForPayment(prev => 
+            prev.includes(feeId) ? prev.filter(id => id !== feeId) : [...prev, feeId]
+        );
+    };
+
+    const handleSelectAll = () => {
+        const unpaidFees = fees.filter(f => f.status !== "paid").map(f => f._id);
+        if (selectedForPayment.length === unpaidFees.length) {
+            setSelectedForPayment([]);
+        } else {
+            setSelectedForPayment(unpaidFees);
+        }
+    };
+
     const totalDue = fees.reduce((sum, f) => sum + (f.amount || 0), 0);
-    const totalPaid = fees.reduce((sum, f) => (f.status === "paid" ? sum + (f.amount || 0) : sum), 0);
+    const totalPaid = fees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
     const balance = totalDue - totalPaid;
 
     const formatDate = (dateStr) => {
@@ -206,7 +225,23 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                 title="Fee Details"
                 maxWidth="sm"
                 actions={
-                    <Box sx={{ display: "flex", gap: 1.5, width: "100%", justifyContent: "flex-end" }}>
+                    <Box sx={{ display: "flex", gap: 1.5, width: "100%", justifyContent: "space-between", alignItems: "center" }}>
+                        <Box>
+                            {selectedForPayment.length > 0 && (
+                                <Button
+                                    variant="contained"
+                                    onClick={() => setPaymentModalOpen(true)}
+                                    sx={{
+                                        background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                                        textTransform: "none",
+                                        borderRadius: "10px",
+                                        px: 3,
+                                    }}
+                                >
+                                    Collect {selectedForPayment.length} Fee(s)
+                                </Button>
+                            )}
+                        </Box>
                         <Button
                             variant="outlined"
                             onClick={onClose}
@@ -259,9 +294,16 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
 
                     {/* Assigned Fees List */}
                     <SectionBox>
-                        <SectionTitle>
-                            <FiDollarSign size={18} /> Assigned Fees ({fees.length})
-                        </SectionTitle>
+                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+                            <SectionTitle sx={{ mb: 0 }}>
+                                <FiDollarSign size={18} /> Assigned Fees ({fees.length})
+                            </SectionTitle>
+                            {fees.some(f => f.status !== "paid") && (
+                                <Button size="small" onClick={handleSelectAll} sx={{ textTransform: "none" }}>
+                                    {selectedForPayment.length === fees.filter(f => f.status !== "paid").length ? "Deselect All" : "Select All Unpaid"}
+                                </Button>
+                            )}
+                        </Box>
 
                         {fees.length === 0 ? (
                             <Box sx={{ textAlign: "center", py: 4, color: "#6b7280" }}>
@@ -277,7 +319,7 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                                             <Box>
                                                 <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
                                                     <Typography sx={{ fontWeight: 600, color: "#1f2937" }}>
-                                                        {fee.feeStructureId?.name || "Fee"}
+                                                        {fee.displayName || fee.feeStructureId?.name || "Fee"}
                                                     </Typography>
                                                     <Box sx={{ display: "flex", gap: 0.5 }}>
                                                         <IconButton
@@ -333,23 +375,40 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                                             </Box>
                                         ) : (
                                             // View Mode
-                                            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                                                <Box>
-                                                    <Typography sx={{ fontWeight: 600, color: "#1f2937", mb: 0.5 }}>
-                                                        {fee.feeStructureId?.name || "Fee"}
-                                                    </Typography>
-                                                    <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-                                                        <Typography variant="caption" sx={{ color: "#6b7280", display: "flex", alignItems: "center", gap: 0.5 }}>
-                                                            <FiCalendar size={12} />
-                                                            Due: {formatDate(fee.dueDate)}
+                                            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                                                    {fee.status !== "paid" && (
+                                                        <Checkbox 
+                                                            checked={selectedForPayment.includes(fee._id)}
+                                                            onChange={() => handleTogglePaymentSelect(fee._id)}
+                                                            sx={{ p: 0, color: "#cbd5e1", "&.Mui-checked": { color: "#10b981" } }}
+                                                        />
+                                                    )}
+                                                    <Box>
+                                                        <Typography sx={{ fontWeight: 600, color: "#1f2937", mb: 0.5 }}>
+                                                            {fee.displayName || fee.feeStructureId?.name || "Fee"}
+                                                            {fee.feeMonth && <Typography component="span" variant="caption" sx={{ ml: 1, color: "#6b7280" }}>({fee.feeMonth})</Typography>}
                                                         </Typography>
-                                                        <StatusChip status={fee.status} />
+                                                        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+                                                            <Typography variant="caption" sx={{ color: "#6b7280", display: "flex", alignItems: "center", gap: 0.5 }}>
+                                                                <FiCalendar size={12} />
+                                                                Due: {formatDate(fee.dueDate)}
+                                                            </Typography>
+                                                            <StatusChip status={fee.status} />
+                                                        </Box>
                                                     </Box>
                                                 </Box>
                                                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                                                    <Typography sx={{ fontWeight: 700, color: "#667eea", fontSize: "1rem" }}>
-                                                        ₹{fee.amount?.toLocaleString()}
-                                                    </Typography>
+                                                    <Box sx={{ textAlign: "right" }}>
+                                                        <Typography sx={{ fontWeight: 700, color: "#667eea", fontSize: "1rem" }}>
+                                                            ₹{fee.amount?.toLocaleString()}
+                                                        </Typography>
+                                                        {fee.paidAmount > 0 && fee.status !== 'paid' && (
+                                                            <Typography variant="caption" sx={{ color: "#16a34a", display: "block", mt: -0.5 }}>
+                                                                Paid: ₹{fee.paidAmount?.toLocaleString()}
+                                                            </Typography>
+                                                        )}
+                                                    </Box>
                                                     {fee.status !== "paid" && (
                                                         <Box sx={{ display: "flex", gap: 0 }}>
                                                             <IconButton
@@ -404,7 +463,18 @@ const FeeDetailsModal = ({ open, onClose, studentData = null, onSuccess }) => {
                 onConfirm={confirmDelete}
                 action="Delete"
                 title="Delete Fee Assignment"
-                message={`Are you sure you want to delete "${selectedFee?.feeStructureId?.name || "this fee"}" assignment?`}
+                message={`Are you sure you want to delete this fee assignment?`}
+            />
+
+            <CollectPaymentModal
+                open={paymentModalOpen}
+                onClose={() => setPaymentModalOpen(false)}
+                onSuccess={() => {
+                    setSelectedForPayment([]);
+                    if (onSuccess) onSuccess();
+                    onClose(); // Close the details modal so fresh data is loaded next time
+                }}
+                selectedFees={fees.filter(f => selectedForPayment.includes(f._id))}
             />
         </>
     );

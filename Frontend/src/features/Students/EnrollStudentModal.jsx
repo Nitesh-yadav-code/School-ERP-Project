@@ -9,7 +9,7 @@ import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
 import CircularProgress from "@mui/material/CircularProgress";
 import { styled } from "@mui/material/styles";
-import { FiUser, FiBook, FiCalendar, FiHash, FiCheck } from "react-icons/fi";
+import { FiUser, FiBook, FiCalendar, FiHash, FiCheck, FiDollarSign } from "react-icons/fi";
 import { toast } from "react-toastify";
 import classService from "../../services/classService";
 import sectionService from "../../services/sectionService";
@@ -67,6 +67,8 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
         sectionId: "",
         academicYear: "",
         rollNumber: "",
+        feeConcessionPercentage: 0,
+        feeConcessionReason: "",
     });
     const [errors, setErrors] = useState({});
 
@@ -80,6 +82,8 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
                 sectionId: "",
                 academicYear: "",
                 rollNumber: "",
+                feeConcessionPercentage: 0,
+                feeConcessionReason: "",
             });
             setSections([]);
             setErrors({});
@@ -128,10 +132,12 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
 
         if (!formData.classId) newErrors.classId = "Class is required";
         if (!formData.sectionId) newErrors.sectionId = "Section is required";
-        if (!formData.academicYear.trim()) {
+        if (!formData.academicYear) {
             newErrors.academicYear = "Academic year is required";
-        } else if (!/^\d{4}-\d{2}$/.test(formData.academicYear)) {
-            newErrors.academicYear = "Format should be YYYY-YY (e.g., 2024-25)";
+        }
+
+        if (formData.feeConcessionPercentage < 0 || formData.feeConcessionPercentage > 100) {
+            newErrors.feeConcessionPercentage = "Must be between 0 and 100";
         }
 
         setErrors(newErrors);
@@ -149,6 +155,8 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
                 sectionId: formData.sectionId,
                 academicYear: formData.academicYear,
                 rollNumber: formData.rollNumber || undefined,
+                feeConcessionPercentage: Number(formData.feeConcessionPercentage),
+                feeConcessionReason: formData.feeConcessionReason,
             };
 
             // Call enrollment API via studentService
@@ -172,6 +180,8 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
             sectionId: "",
             academicYear: "",
             rollNumber: "",
+            feeConcessionPercentage: 0,
+            feeConcessionReason: "",
         });
         setErrors({});
         onClose();
@@ -245,9 +255,9 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
                     <SectionTitle>
                         <FiBook size={18} /> Enrollment Details
                     </SectionTitle>
-                    <Grid container spacing={2}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         {/* Class Selection */}
-                        <Grid item xs={12} sm={6}>
+                        <Box>
                             <TextField
                                 fullWidth
                                 select
@@ -270,10 +280,10 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
                                     </MenuItem>
                                 ))}
                             </TextField>
-                        </Grid>
+                        </Box>
 
                         {/* Section Selection */}
-                        <Grid item xs={12} sm={6}>
+                        <Box>
                             <TextField
                                 fullWidth
                                 select
@@ -297,32 +307,30 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
                                     </MenuItem>
                                 ))}
                             </TextField>
-                        </Grid>
+                        </Box>
 
                         {/* Academic Year */}
-                        <Grid item xs={12} sm={6}>
+                        <Box>
                             <TextField
                                 fullWidth
+                                select
                                 label="Academic Year *"
                                 name="academicYear"
                                 value={formData.academicYear}
                                 onChange={handleChange}
                                 error={!!errors.academicYear}
-                                helperText={errors.academicYear || "Format: 2024-25"}
-                                placeholder="2024-25"
+                                helperText={errors.academicYear}
                                 sx={inputStyles}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <FiCalendar size={16} />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                            />
-                        </Grid>
+                            >
+                                <MenuItem value=""><em>Select Year</em></MenuItem>
+                                {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                                    <MenuItem key={year} value={year}>{year}</MenuItem>
+                                ))}
+                            </TextField>
+                        </Box>
 
                         {/* Roll Number */}
-                        <Grid item xs={12} sm={6}>
+                        <Box>
                             <TextField
                                 fullWidth
                                 label="Roll Number"
@@ -338,6 +346,47 @@ const EnrollStudentModal = ({ open, onClose, student, onSuccess }) => {
                                         </InputAdornment>
                                     ),
                                 }}
+                            />
+                        </Box>
+                    </Box>
+                </SectionBox>
+
+                {/* Concession Details */}
+                <SectionBox>
+                    <SectionTitle>
+                        <FiDollarSign size={18} /> Fee Concessions (Optional)
+                    </SectionTitle>
+                    <Grid container spacing={2}>
+                        <Grid item xs={12} sm={6}>
+                            <TextField
+                                fullWidth
+                                label="Discount Percentage"
+                                name="feeConcessionPercentage"
+                                type="number"
+                                value={formData.feeConcessionPercentage}
+                                onChange={handleChange}
+                                error={!!errors.feeConcessionPercentage}
+                                helperText={errors.feeConcessionPercentage || "0 to 100%"}
+                                sx={inputStyles}
+                                InputProps={{
+                                    endAdornment: (
+                                        <InputAdornment position="end">
+                                            <Typography sx={{ color: "#9ca3af" }}>%</Typography>
+                                        </InputAdornment>
+                                    ),
+                                }}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <TextField
+                                fullWidth
+                                label="Discount Reason"
+                                name="feeConcessionReason"
+                                value={formData.feeConcessionReason}
+                                onChange={handleChange}
+                                placeholder="e.g., Staff Child, Scholarship"
+                                disabled={Number(formData.feeConcessionPercentage) === 0}
+                                sx={inputStyles}
                             />
                         </Grid>
                     </Grid>

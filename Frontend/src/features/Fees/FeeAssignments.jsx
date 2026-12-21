@@ -24,6 +24,7 @@ import studentService from '../../services/studentService';
 import { toast } from 'react-toastify';
 import FeeAssignmentModal from './FeeAssignmentModal';
 import FeeDetailsModal from './FeeDetailsModal';
+import BulkFeeAssignmentModal from './BulkFeeAssignmentModal';
 
 // Styled Components
 const PageHeader = styled(Box)({
@@ -188,6 +189,7 @@ const FeeAssignments = () => {
     // Modal states
     const [viewModalOpen, setViewModalOpen] = useState(false);
     const [assignModalOpen, setAssignModalOpen] = useState(false);
+    const [bulkAssignModalOpen, setBulkAssignModalOpen] = useState(false);
     const [selectedAssignment, setSelectedAssignment] = useState(null);
 
     // Stats
@@ -259,7 +261,7 @@ const FeeAssignments = () => {
                         const fees = feeRes.data.assignments || [];
 
                         const totalDue = fees.reduce((sum, f) => sum + (f.amount || 0), 0);
-                        const totalPaid = fees.reduce((sum, f) => f.status === "paid" ? sum + (f.amount || 0) : sum, 0);
+                        const totalPaid = fees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
                         const balance = totalDue - totalPaid;
 
                         let status = "no-fees";
@@ -568,6 +570,29 @@ const FeeAssignments = () => {
                     {searchLoading ? "Loading..." : "Search"}
                 </Button>
 
+                <Button
+                    variant="outlined"
+                    onClick={() => {
+                        if (!filters.classId || !filters.academicYear) {
+                            toast.warning("Please select class and academic year first");
+                            return;
+                        }
+                        setBulkAssignModalOpen(true);
+                    }}
+                    startIcon={<FiPlus />}
+                    sx={{
+                        color: "#667eea",
+                        borderColor: "#667eea",
+                        height: 40,
+                        px: 2,
+                        borderRadius: "8px",
+                        textTransform: "none",
+                        fontWeight: 600,
+                    }}
+                >
+                    Bulk Assign
+                </Button>
+
                 {/* Export buttons */}
                 <Box sx={{ display: "flex", gap: 1, ml: "auto" }}>
                     <Tooltip title="Export Excel" arrow>
@@ -650,7 +675,6 @@ const FeeAssignments = () => {
                 academicYear={filters.academicYear}
             />
 
-            {/* View Fee Details Modal */}
             <FeeDetailsModal
                 open={viewModalOpen}
                 onClose={() => {
@@ -659,6 +683,15 @@ const FeeAssignments = () => {
                 }}
                 studentData={selectedAssignment}
                 onSuccess={handleAssignSuccess}
+            />
+
+            <BulkFeeAssignmentModal
+                open={bulkAssignModalOpen}
+                onClose={() => setBulkAssignModalOpen(false)}
+                onSuccess={handleAssignSuccess}
+                classes={classes}
+                sections={sections}
+                filters={filters}
             />
         </>
     );

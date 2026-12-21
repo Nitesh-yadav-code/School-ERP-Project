@@ -11,6 +11,8 @@ import Switch from "@mui/material/Switch";
 import InputAdornment from "@mui/material/InputAdornment";
 import { styled } from "@mui/material/styles";
 import { FiUser, FiPhone, FiMapPin, FiCalendar, FiUsers, FiCheck } from "react-icons/fi";
+import { NepaliDatePicker } from "nepali-datepicker-reactjs";
+import "nepali-datepicker-reactjs/dist/index.css";
 
 // Styled Components
 const inputStyles = {
@@ -26,6 +28,46 @@ const inputStyles = {
   "& .MuiSelect-icon": { color: "#6b7280" },
   "& .MuiInputAdornment-root": { color: "#9ca3af" },
 };
+
+const DatePickerWrapper = styled(Box)({
+  position: "relative",
+  width: "100%",
+  "& .form-control": {
+    width: "100%",
+    padding: "16.5px 14px",
+    borderRadius: "10px",
+    border: "1px solid rgba(0, 0, 0, 0.2)",
+    fontSize: "1rem",
+    fontFamily: "inherit",
+    color: "#374151",
+    outline: "none",
+    transition: "border-color 0.2s ease-in-out",
+    backgroundColor: "#ffffff",
+    boxSizing: "border-box",
+    height: "56px",
+    cursor: "pointer",
+    "&:hover": {
+      borderColor: "#667eea",
+    },
+    "&:focus": {
+      borderColor: "#667eea",
+      borderWidth: "2px",
+      padding: "15.5px 13px",
+    },
+  },
+});
+
+const CustomLabel = styled(Typography)({
+  position: "absolute",
+  left: "10px",
+  top: "-9px",
+  background: "#ffffff",
+  padding: "0 4px",
+  fontSize: "0.75rem",
+  color: "#6b7280",
+  zIndex: 1,
+  pointerEvents: "none",
+});
 
 const SectionBox = styled(Box)({
   backgroundColor: "#f9fafb",
@@ -55,14 +97,16 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
   const isEditMode = !!editData;
 
   const [formData, setFormData] = useState({
+    emisId: "",
     firstName: "",
     lastName: "",
     dateOfBirth: "",
     gender: "",
+    motherName: "",
     guardianName: "",
     guardianPhone: "",
     address: "",
-    admissionDate: new Date().toISOString().split("T")[0],
+    admissionDate: "",
     isActive: true,
   });
   const [errors, setErrors] = useState({});
@@ -71,31 +115,35 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
   useEffect(() => {
     if (editData) {
       setFormData({
+        emisId: editData.emisId || "",
         firstName: editData.firstName || "",
         lastName: editData.lastName || "",
         dateOfBirth: editData.dateOfBirth
           ? new Date(editData.dateOfBirth).toISOString().split("T")[0]
           : "",
         gender: editData.gender || "",
+        motherName: editData.motherName || "",
         guardianName: editData.guardianName || "",
         guardianPhone: editData.guardianPhone || "",
         address: editData.address || "",
         admissionDate: editData.admissionDate
           ? new Date(editData.admissionDate).toISOString().split("T")[0]
-          : new Date().toISOString().split("T")[0],
+          : "",
         isActive: editData.isActive !== undefined ? editData.isActive : true,
       });
     } else {
       // Reset form for create mode
       setFormData({
+        emisId: "",
         firstName: "",
         lastName: "",
         dateOfBirth: "",
         gender: "",
+        motherName: "",
         guardianName: "",
         guardianPhone: "",
         address: "",
-        admissionDate: new Date().toISOString().split("T")[0],
+        admissionDate: "",
         isActive: true,
       });
     }
@@ -116,8 +164,10 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
   const validate = () => {
     const newErrors = {};
 
+    if (!formData.emisId.trim()) newErrors.emisId = "EMIS ID is required";
     if (!formData.firstName.trim()) newErrors.firstName = "First name is required";
     if (!formData.lastName.trim()) newErrors.lastName = "Last name is required";
+    if (!formData.motherName.trim()) newErrors.motherName = "Mother name is required";
     if (!formData.guardianName.trim()) newErrors.guardianName = "Guardian name is required";
     if (!formData.guardianPhone.trim()) {
       newErrors.guardianPhone = "Guardian phone is required";
@@ -132,8 +182,10 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
   const handleSubmit = () => {
     if (validate()) {
       const submitData = {
+        emisId: formData.emisId,
         firstName: formData.firstName,
         lastName: formData.lastName,
+        motherName: formData.motherName,
         guardianName: formData.guardianName,
         guardianPhone: formData.guardianPhone,
         isActive: formData.isActive,
@@ -165,14 +217,16 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
 
   const handleClose = () => {
     setFormData({
+      emisId: "",
       firstName: "",
       lastName: "",
       dateOfBirth: "",
       gender: "",
+      motherName: "",
       guardianName: "",
       guardianPhone: "",
       address: "",
-      admissionDate: new Date().toISOString().split("T")[0],
+      admissionDate: "",
       isActive: true,
     });
     setErrors({});
@@ -232,6 +286,26 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
+                label="EMIS ID *"
+                name="emisId"
+                value={formData.emisId}
+                onChange={handleChange}
+                error={!!errors.emisId}
+                helperText={errors.emisId}
+                placeholder="Enter EMIS ID"
+                sx={inputStyles}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <FiUser size={16} />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
                 label="First Name *"
                 name="firstName"
                 value={formData.firstName}
@@ -270,23 +344,16 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
               />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Date of Birth"
-                name="dateOfBirth"
-                type="date"
-                value={formData.dateOfBirth}
-                onChange={handleChange}
-                sx={inputStyles}
-                InputLabelProps={{ shrink: true }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <FiCalendar size={16} />
-                    </InputAdornment>
-                  ),
-                }}
-              />
+              <DatePickerWrapper>
+                <CustomLabel>Date of Birth</CustomLabel>
+                <NepaliDatePicker
+                  inputClassName="form-control"
+                  className=""
+                  value={formData.dateOfBirth}
+                  onChange={(value) => handleChange({ target: { name: "dateOfBirth", value } })}
+                  options={{ calenderLocale: "ne", valueLocale: "en" }}
+                />
+              </DatePickerWrapper>
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
@@ -319,6 +386,26 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
             <FiUsers size={18} /> Guardian / Parent Information
           </SectionTitle>
           <Grid container spacing={2}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Mother Name *"
+                name="motherName"
+                value={formData.motherName}
+                onChange={handleChange}
+                error={!!errors.motherName}
+                helperText={errors.motherName}
+                placeholder="Mother Name"
+                sx={inputStyles}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <FiUser size={16} />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
@@ -389,23 +476,16 @@ const CreateStudentModal = ({ open, onClose, onSubmit, editData = null }) => {
               />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Admission Date"
-                name="admissionDate"
-                type="date"
-                value={formData.admissionDate}
-                onChange={handleChange}
-                sx={inputStyles}
-                InputLabelProps={{ shrink: true }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <FiCalendar size={16} />
-                    </InputAdornment>
-                  ),
-                }}
-              />
+              <DatePickerWrapper>
+                <CustomLabel>Admission Date</CustomLabel>
+                <NepaliDatePicker
+                  inputClassName="form-control"
+                  className=""
+                  value={formData.admissionDate}
+                  onChange={(value) => handleChange({ target: { name: "admissionDate", value } })}
+                  options={{ calenderLocale: "ne", valueLocale: "en" }}
+                />
+              </DatePickerWrapper>
             </Grid>
             <Grid item xs={12} sm={6}>
               <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>

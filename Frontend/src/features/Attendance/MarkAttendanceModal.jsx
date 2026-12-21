@@ -415,14 +415,19 @@ const MarkAttendanceModal = ({ open, onClose, onSuccess }) => {
             <Grid item xs={12} sm={6} md={3}>
               <TextField
                 fullWidth
+                select
                 label="Academic Year *"
                 name="academicYear"
                 value={formData.academicYear}
                 onChange={handleChange}
-                placeholder="2024-25"
                 size="small"
                 sx={inputStyles}
-              />
+              >
+                <MenuItem value=""><em>Select Year</em></MenuItem>
+                {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                    <MenuItem key={year} value={year}>{year}</MenuItem>
+                ))}
+              </TextField>
             </Grid>
             <Grid item xs={12} sm={6} md={3}>
               <TextField

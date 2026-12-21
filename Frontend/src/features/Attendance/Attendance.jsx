@@ -719,14 +719,19 @@ const Attendance = () => {
                         </TextField>
 
                         <TextField
+                            select
                             label="Academic Year"
                             name="academicYear"
                             value={filters.academicYear}
                             onChange={handleFilterChange}
-                            placeholder="2024-25"
                             size="small"
                             sx={{ ...inputStyles, width: isMobile ? '100%' : 130 }}
-                        />
+                        >
+                            <MenuItem value=""><em>Select Year</em></MenuItem>
+                            {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                                <MenuItem key={year} value={year}>{year}</MenuItem>
+                            ))}
+                        </TextField>
 
                         <TextField
                             type="date"
@@ -913,14 +918,19 @@ const Attendance = () => {
                         </TextField>
 
                         <TextField
+                            select
                             label="Academic Year"
                             name="academicYear"
                             value={studentReportFilters.academicYear}
                             onChange={handleStudentReportFilterChange}
-                            placeholder="2024-25"
                             size="small"
                             sx={{ ...inputStyles, width: isMobile ? '100%' : 130 }}
-                        />
+                        >
+                            <MenuItem value=""><em>Select Year</em></MenuItem>
+                            {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                                <MenuItem key={year} value={year}>{year}</MenuItem>
+                            ))}
+                        </TextField>
 
                         <TextField
                             select

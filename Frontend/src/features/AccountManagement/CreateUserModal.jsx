@@ -65,42 +65,70 @@ const PermissionChip = styled(Chip)(({ selected }) => ({
 
 // Available permissions based on your system modules
 const availablePermissions = [
+  // User Management
   { value: "USER_VIEW", label: "View Users", group: "User Management" },
   { value: "USER_UPDATE", label: "Update Users", group: "User Management" },
+  
+  // Account Management
+  { value: "ACCOUNT_CREATE", label: "Create Account", group: "Accounts" },
+  { value: "ACCOUNT_VIEW", label: "View Accounts", group: "Accounts" },
+
+  // Academic Year
+  { value: "ACADEMIC_YEAR_CREATE", label: "Create Academic Year", group: "Academic Year" },
+  { value: "ACADEMIC_YEAR_VIEW", label: "View Academic Years", group: "Academic Year" },
+  { value: "ACADEMIC_YEAR_CLOSE", label: "Close Academic Year", group: "Academic Year" },
+
+  // Students
   { value: "STUDENT_VIEW", label: "View Students", group: "Students" },
   { value: "STUDENT_CREATE", label: "Create Students", group: "Students" },
   { value: "STUDENT_UPDATE", label: "Edit Students", group: "Students" },
   { value: "STUDENT_DELETE", label: "Delete Students", group: "Students" },
-
   { value: "STUDENT_ENROLL", label: "Enroll Students", group: "Students" },
 
+  // Teachers
   { value: "TEACHER_VIEW", label: "View Teachers", group: "Teachers" },
   { value: "TEACHER_CREATE", label: "Create Teachers", group: "Teachers" },
-  { value: "TEACHER_EDIT", label: "Edit Teachers", group: "Teachers" },
+  { value: "TEACHER_UPDATE", label: "Edit Teachers", group: "Teachers" },
   { value: "TEACHER_DELETE", label: "Delete Teachers", group: "Teachers" },
-  { value: "TEACHER_ASSIGN_VIEW", label: "View Assign Teacher", group: "Teacher" },
-  { value: "TEACHER_ASSIGN", label: "Assign Teacher", group: "Teacher" },
+  { value: "TEACHER_ASSIGN_VIEW", label: "View Assign Teacher", group: "Teachers" },
+  { value: "TEACHER_ASSIGN", label: "Assign Teacher", group: "Teachers" },
+
+  // Attendance
   { value: "ATTENDANCE_VIEW", label: "View Attendance", group: "Attendance" },
   { value: "ATTENDANCE_MARK", label: "Mark Attendance", group: "Attendance" },
-  { value: "FEES_VIEW", label: "View Fees", group: "Fees" },
-  { value: "FEES_COLLECT", label: "Collect Fees", group: "Fees" },
-  { value: "FEES_MANAGE", label: "Manage Fees", group: "Fees" },
+
+  // Fees
+  { value: "FEE_VIEW", label: "View Fees", group: "Fees" },
+  { value: "FEE_PAY", label: "Pay/Collect Fees", group: "Fees" },
+  { value: "FEE_DEFAULTER_VIEW", label: "View Defaulters", group: "Fees" },
+  { value: "FEE_STRUCTURE_CREATE", label: "Create Fee Structure", group: "Fees" },
+  { value: "FEE_STRUCTURE_VIEW", label: "View Fee Structure", group: "Fees" },
+  { value: "FEE_STRUCTURE_UPDATE", label: "Update Fee Structure", group: "Fees" },
+  { value: "FEE_STRUCTURE_DELETE", label: "Delete Fee Structure", group: "Fees" },
   { value: "FEE_ASSIGN", label: "Assign Fees", group: "Fees" },
   { value: "FEE_ASSIGN_UPDATE", label: "Update Assign Fees", group: "Fees" },
   { value: "FEE_ASSIGN_DELETE", label: "Delete Assign Fees", group: "Fees" },
-  { value: "REPORTS_VIEW", label: "View Reports", group: "Reports" },
-  { value: "REPORTS_EXPORT", label: "Export Reports", group: "Reports" },
-  { value: "CLASS_MANAGE", label: "Manage Classes", group: "Academic" },
-  { value: "SUBJECT_MANAGE", label: "Manage Subjects", group: "Academic" },
+  { value: "FEE_RECEIPT_CANCEL", label: "Cancel Receipts", group: "Fees" },
+
+  // Class & Section
   { value: "CLASS_CREATE", label: "Create Class", group: "Class & Section" },
   { value: "CLASS_VIEW", label: "View Class", group: "Class & Section" },
+  { value: "CLASS_UPDATE", label: "Edit Class", group: "Class & Section" },
+  { value: "CLASS_DELETE", label: "Delete Class", group: "Class & Section" },
   { value: "SECTION_CREATE", label: "Create Section", group: "Class & Section" },
   { value: "SECTION_VIEW", label: "View Section", group: "Class & Section" },
+  { value: "SECTION_UPDATE", label: "Edit Section", group: "Class & Section" },
+  { value: "SECTION_DELETE", label: "Delete Section", group: "Class & Section" },
+
+  // Class & Subject
   { value: "SUBJECT_CREATE", label: "Create Subject", group: "Class & Subject" },
   { value: "SUBJECT_VIEW", label: "View Subject", group: "Class & Subject" },
   { value: "CLASS_SUBJECT_CREATE", label: "Create Class Subject", group: "Class & Subject" },
   { value: "CLASS_SUBJECT_VIEW", label: "View Class Subject", group: "Class & Subject" },
 
+  // Reports
+  { value: "REPORTS_VIEW", label: "View Reports", group: "Reports" },
+  { value: "REPORTS_EXPORT", label: "Export Reports", group: "Reports" },
 ];
 
 // Group permissions by category

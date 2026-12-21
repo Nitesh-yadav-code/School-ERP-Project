@@ -122,6 +122,8 @@ const Classes = () => {
     const [openAddClass, setOpenAddClass] = useState(false);
     const [openAddSection, setOpenAddSection] = useState(false);
     const [selectedClass, setSelectedClass] = useState(null);
+    const [editClassData, setEditClassData] = useState(null);
+    const [editSectionData, setEditSectionData] = useState(null);
     const [sectionsMap, setSectionsMap] = useState({});
     const [academicYearFilter, setAcademicYearFilter] = useState("");
 
@@ -165,12 +167,41 @@ const Classes = () => {
 
     const handleAddSection = (cls) => {
         setSelectedClass(cls);
+        setEditSectionData(null);
+        setOpenAddSection(true);
+    };
+
+    const handleEditSection = (cls, sec) => {
+        setSelectedClass(cls);
+        setEditSectionData(sec);
         setOpenAddSection(true);
     };
 
     const handleSectionAdded = () => {
         if (selectedClass) {
             fetchSections(selectedClass._id);
+        }
+    };
+
+    const handleDeleteClass = async (cls) => {
+        if (window.confirm(`Are you sure you want to delete class ${cls.name}?`)) {
+            try {
+                await classService.deleteClass(cls._id);
+                fetchClasses();
+            } catch (error) {
+                console.error("Failed to delete class", error);
+            }
+        }
+    };
+
+    const handleDeleteSection = async (clsId, sec) => {
+        if (window.confirm(`Are you sure you want to delete section ${sec.name}?`)) {
+            try {
+                await sectionService.deleteSection(sec._id);
+                fetchSections(clsId);
+            } catch (error) {
+                console.error("Failed to delete section", error);
+            }
         }
     };
 
@@ -244,10 +275,10 @@ const Classes = () => {
                                             </Box>
                                         </Box>
                                         <Box>
-                                            <IconButton size="small" title="Edit Class">
+                                            <IconButton size="small" title="Edit Class" onClick={() => { setEditClassData(cls); setOpenAddClass(true); }}>
                                                 <FiEdit size={16} style={{ color: "#3b82f6" }} />
                                             </IconButton>
-                                            <IconButton size="small" title="Delete Class">
+                                            <IconButton size="small" title="Delete Class" onClick={() => handleDeleteClass(cls)}>
                                                 <FiTrash2 size={16} style={{ color: "#ef4444" }} />
                                             </IconButton>
                                         </Box>
@@ -273,6 +304,8 @@ const Classes = () => {
                                                         key={sec._id}
                                                         label={sec.name}
                                                         size="small"
+                                                        onClick={() => handleEditSection(cls, sec)}
+                                                        onDelete={() => handleDeleteSection(cls._id, sec)}
                                                     />
                                                 ))}
                                             </Box>
@@ -320,16 +353,20 @@ const Classes = () => {
             {/* Modals */}
             <AddClassModal
                 open={openAddClass}
-                onClose={() => setOpenAddClass(false)}
+                onClose={() => { setOpenAddClass(false); setEditClassData(null); }}
                 onSuccess={fetchClasses}
+                editData={editClassData}
             />
 
-            <AddSectionModal
-                open={openAddSection}
-                onClose={() => setOpenAddSection(false)}
-                onSuccess={handleSectionAdded}
-                classData={selectedClass}
-            />
+            {selectedClass && (
+                <AddSectionModal
+                    open={openAddSection}
+                    onClose={() => { setOpenAddSection(false); setEditSectionData(null); }}
+                    onSuccess={handleSectionAdded}
+                    classData={selectedClass}
+                    editData={editSectionData}
+                />
+            )}
         </Box>
     );
 };

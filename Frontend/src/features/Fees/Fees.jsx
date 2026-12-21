@@ -9,7 +9,6 @@ import Tab from '@mui/material/Tab';
 import { styled } from '@mui/material/styles';
 import FeeStructureTab from './FeeStructure';
 import FeeAssignments from './FeeAssignments';
-import FeeCollection from './FeeCollection';
 
 // Styled Tabs
 const StyledTabs = styled(Tabs)({
@@ -129,7 +128,6 @@ const Fees = () => {
             <StyledTabs value={activeTab} onChange={handleTabChange}>
                 <StyledTab label="Fee Structure" />
                 <StyledTab label="Fee Assignments" />
-                <StyledTab label="Fee Collection" />
             </StyledTabs>
 
             {/* Tab Content */}
@@ -146,7 +144,6 @@ const Fees = () => {
             )}
 
             {activeTab === 1 && <FeeAssignments />}
-            {activeTab === 2 && <FeeCollection />}
         </>
     );
 };

@@ -1,8 +1,11 @@
 import StudentEnrollment from "../models/StudentEnrollment.js";
+import FeeStructure from "../models/FeeStructure.js";
+import FeeAssignment from "../models/FeeAssignment.js";
+import { buildDueAssignments } from "../utils/feeHelpers.js";
 
 export const enrollStudent = async (req, res) => {
   try {
-    const { studentId, classId, sectionId, academicYear, rollNumber } = req.body;
+    const { studentId, classId, sectionId, academicYear, rollNumber, feeConcessionPercentage = 0, feeConcessionReason = "" } = req.body;
 
     if (!studentId || !classId || !sectionId || !academicYear) {
       return res.status(400).json({
@@ -17,12 +20,41 @@ export const enrollStudent = async (req, res) => {
       sectionId,
       academicYear,
       rollNumber,
+      feeConcessionPercentage,
+      feeConcessionReason,
       accountId: req.tenantAccountId,
     });
+
+    // Auto-assign ALL mandatory fees (idempotent; rolled back with the enrollment on failure)
+    let totalAssignmentsCreated = 0;
+    try {
+      const mandatoryFees = await FeeStructure.find({
+        academicYear,
+        isMandatory: true,
+        $or: [{ classId }, { classId: null }, { classId: { $exists: false } }],
+        ...(req.user?.role !== "SuperAdmin" && { accountId: req.tenantAccountId })
+      });
+
+      const assignments = await buildDueAssignments({
+        enrollments: [enrollment],
+        fees: mandatoryFees,
+        accountId: req.tenantAccountId,
+      });
+
+      if (assignments.length > 0) {
+        await FeeAssignment.insertMany(assignments);
+      }
+      totalAssignmentsCreated = assignments.length;
+    } catch (feeError) {
+      await FeeAssignment.deleteMany({ studentEnrollmentId: enrollment._id });
+      await StudentEnrollment.deleteOne({ _id: enrollment._id });
+      throw new Error(`Enrollment cancelled, could not generate fee dues: ${feeError.message}`);
+    }
 
     return res.status(201).json({
       success: true,
       enrollment,
+      message: `Student enrolled and ${totalAssignmentsCreated} fee dues generated.`
     });
   } catch (error) {
     return res.status(400).json({
@@ -43,9 +75,9 @@ export const getEnrollStudents = async(req, res)=>{
       academicYear,
       isActive :true,
     }
-    if(req.user.role !== "SuperAdmin")[
+    if(req.user.role !== "SuperAdmin"){
       query.accountId = req.tenantAccountId
-    ]
+    }
     const enrollments = await StudentEnrollment.find(query)
     .populate([
       { path: "studentId", select: "firstName lastName" },
@@ -67,11 +99,56 @@ export const changeSection = async (req, res)=> {
     if(!enrollmentId || !newSectionId){
       return res.status(400).json({message: "Enrollement Id and section Id is required"})
     }
-   const enrollment = await StudentEnrollment.findOneAndUpdate({
-      accountId: req.tenantAccountId,
+    const query = {
       _id : enrollmentId,
       isActive: true
-    }, {sectionId : newSectionId}, {new: true})
+    };
+    if (req.user.role !== "SuperAdmin") {
+      query.accountId = req.tenantAccountId;
+    }
+
+   const enrollment = await StudentEnrollment.findOneAndUpdate(
+      query, {sectionId : newSectionId}, {new: true})
+
+    if (!enrollment) {
+      return res.status(404).json({
+        success: false,
+        message: "Active enrollment not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      enrollment,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+export const updateEnrollment = async (req, res)=> {
+  try {
+    const {enrollmentId, newSectionId, newRollNumber} = req.body;
+    if(!enrollmentId){
+      return res.status(400).json({message: "Enrollment Id is required"})
+    }
+    const query = {
+      _id : enrollmentId,
+      isActive: true
+    };
+    if (req.user.role !== "SuperAdmin") {
+      query.accountId = req.tenantAccountId;
+    }
+
+    const updateData = {};
+    if (newSectionId !== undefined) updateData.sectionId = newSectionId;
+    if (newRollNumber !== undefined) updateData.rollNumber = newRollNumber;
+
+    const enrollment = await StudentEnrollment.findOneAndUpdate(
+      query, updateData, {new: true})
 
     if (!enrollment) {
       return res.status(404).json({
@@ -102,12 +179,16 @@ export const getCurrentEnrollment = async (req, res) => {
       });
     }
 
-    const enrollment = await StudentEnrollment.findOne({
+    const query = {
       studentId,
       academicYear,
       isActive: true,
-      accountId: req.tenantAccountId,
-    })
+    };
+    if (req.user.role !== "SuperAdmin") {
+      query.accountId = req.tenantAccountId;
+    }
+
+    const enrollment = await StudentEnrollment.findOne(query)
       .populate("classId", "name")
       .populate("sectionId", "name");
 
@@ -134,10 +215,14 @@ export const getEnrollmentHistory = async (req, res) => {
       });
     }
 
-    const history = await StudentEnrollment.find({
+    const query = {
       studentId,
-      accountId: req.tenantAccountId,
-    })
+    };
+    if (req.user.role !== "SuperAdmin") {
+      query.accountId = req.tenantAccountId;
+    }
+
+    const history = await StudentEnrollment.find(query)
       .populate("classId", "name")
       .populate("sectionId", "name")
 

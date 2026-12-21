@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 /**
  * Export data to Excel file
@@ -118,7 +118,7 @@ export const exportToPDF = (data, columns, filename = 'data.pdf', title = 'Data 
     });
 
     // Add table
-    doc.autoTable({
+    autoTable(doc, {
       head: [headers],
       body: rows,
       startY: 28,

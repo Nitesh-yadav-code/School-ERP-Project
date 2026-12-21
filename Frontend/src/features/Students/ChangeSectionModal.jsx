@@ -7,7 +7,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import { styled } from "@mui/material/styles";
-import { FiRepeat, FiUser, FiCheck } from "react-icons/fi";
+import { FiEdit2, FiUser, FiCheck } from "react-icons/fi";
 import { toast } from "react-toastify";
 import sectionService from "../../services/sectionService";
 import studentService from "../../services/studentService";
@@ -39,13 +39,15 @@ const ChangeSectionModal = ({ open, onClose, enrollment, onSuccess }) => {
     const [loading, setLoading] = useState(false);
     const [sections, setSections] = useState([]);
     const [newSectionId, setNewSectionId] = useState("");
+    const [newRollNumber, setNewRollNumber] = useState("");
     const [error, setError] = useState("");
 
     useEffect(() => {
         if (open && enrollment?.enrollmentData?.classId) {
             const classId = enrollment.enrollmentData.classId._id || enrollment.enrollmentData.classId;
             fetchSections(classId);
-            setNewSectionId("");
+            setNewSectionId(enrollment.enrollmentData.sectionId?._id || enrollment.enrollmentData.sectionId || "");
+            setNewRollNumber(enrollment.enrollmentData.rollNumber || "");
             setError("");
         }
     }, [open, enrollment]);
@@ -68,17 +70,18 @@ const ChangeSectionModal = ({ open, onClose, enrollment, onSuccess }) => {
 
         setLoading(true);
         try {
-            await studentService.changeSection({
+            await studentService.updateEnrollment({
                 enrollmentId: enrollment._id,
                 newSectionId: newSectionId,
+                newRollNumber: newRollNumber,
             });
 
-            toast.success("Section changed successfully!");
+            toast.success("Enrollment updated successfully!");
             if (onSuccess) onSuccess();
             onClose();
         } catch (error) {
-            console.error("Error changing section:", error);
-            toast.error(error.response?.data?.message || "Failed to change section");
+            console.error("Error updating enrollment:", error);
+            toast.error(error.response?.data?.message || "Failed to update enrollment");
         } finally {
             setLoading(false);
         }
@@ -91,7 +94,7 @@ const ChangeSectionModal = ({ open, onClose, enrollment, onSuccess }) => {
         <CommonModal
             open={open}
             onClose={onClose}
-            title="Change Section"
+            title="Update Enrollment"
             maxWidth="xs"
             actions={
                 <Box sx={{ display: "flex", gap: 1.5, width: "100%", justifyContent: "flex-end" }}>
@@ -122,7 +125,7 @@ const ChangeSectionModal = ({ open, onClose, enrollment, onSuccess }) => {
                         }}
                         startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <FiCheck size={16} />}
                     >
-                        {loading ? "Saving..." : "Change Section"}
+                        {loading ? "Saving..." : "Update Enrollment"}
                     </Button>
                 </Box>
             }
@@ -143,7 +146,7 @@ const ChangeSectionModal = ({ open, onClose, enrollment, onSuccess }) => {
                 <TextField
                     fullWidth
                     select
-                    label="New Section *"
+                    label="Section *"
                     value={newSectionId}
                     onChange={(e) => {
                         setNewSectionId(e.target.value);
@@ -151,13 +154,22 @@ const ChangeSectionModal = ({ open, onClose, enrollment, onSuccess }) => {
                     }}
                     error={!!error}
                     helperText={error}
-                    sx={inputStyles}
+                    sx={{ ...inputStyles, mb: 2 }}
                 >
                     <MenuItem value=""><em>Select New Section</em></MenuItem>
                     {sections.map(sec => (
                         <MenuItem key={sec._id} value={sec._id}>{sec.name}</MenuItem>
                     ))}
                 </TextField>
+
+                <TextField
+                    fullWidth
+                    label="Roll Number"
+                    value={newRollNumber}
+                    onChange={(e) => setNewRollNumber(e.target.value)}
+                    placeholder="Optional"
+                    sx={inputStyles}
+                />
             </Box>
         </CommonModal>
     );

@@ -3,6 +3,7 @@ import CommonModal from "../../commonComponents/CommonModal";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -43,7 +44,10 @@ const SectionTitle = styled(Typography)({
     gap: "8px",
 });
 
-const AddClassModal = ({ open, onClose, onSuccess }) => {
+const ACADEMIC_YEARS = ["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"];
+
+const AddClassModal = ({ open, onClose, onSuccess, editData }) => {
+    const isEditMode = !!editData;
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         name: "",
@@ -51,6 +55,18 @@ const AddClassModal = ({ open, onClose, onSuccess }) => {
         notes: "",
     });
     const [errors, setErrors] = useState({});
+
+    React.useEffect(() => {
+        if (open && editData) {
+            setFormData({
+                name: editData.name || "",
+                academicYear: editData.academicYear || "",
+                notes: editData.notes || "",
+            });
+        } else if (open) {
+            setFormData({ name: "", academicYear: "", notes: "" });
+        }
+    }, [open, editData]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -63,8 +79,6 @@ const AddClassModal = ({ open, onClose, onSuccess }) => {
         if (!formData.name.trim()) newErrors.name = "Class name is required";
         if (!formData.academicYear.trim()) {
             newErrors.academicYear = "Academic year is required";
-        } else if (!/^\d{4}-\d{2}$/.test(formData.academicYear)) {
-            newErrors.academicYear = "Format should be YYYY-YY (e.g., 2024-25)";
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -75,14 +89,19 @@ const AddClassModal = ({ open, onClose, onSuccess }) => {
 
         setLoading(true);
         try {
-            await classService.createClass(formData);
-            toast.success("Class created successfully");
+            if (isEditMode) {
+                await classService.updateClass(editData._id, formData);
+                toast.success("Class updated successfully");
+            } else {
+                await classService.createClass(formData);
+                toast.success("Class created successfully");
+            }
             setFormData({ name: "", academicYear: "", notes: "" });
             if (onSuccess) onSuccess();
             onClose();
         } catch (error) {
-            console.error("Error creating class:", error);
-            toast.error(error.response?.data?.message || "Failed to create class");
+            console.error(isEditMode ? "Error updating class:" : "Error creating class:", error);
+            toast.error(error.response?.data?.message || `Failed to ${isEditMode ? "update" : "create"} class`);
         } finally {
             setLoading(false);
         }
@@ -98,7 +117,7 @@ const AddClassModal = ({ open, onClose, onSuccess }) => {
         <CommonModal
             open={open}
             onClose={handleClose}
-            title="Add New Class"
+            title={isEditMode ? "Edit Class" : "Add New Class"}
             maxWidth="sm"
             actions={
                 <Box sx={{ display: "flex", gap: 1.5, width: "100%", justifyContent: "flex-end" }}>
@@ -129,7 +148,7 @@ const AddClassModal = ({ open, onClose, onSuccess }) => {
                         }}
                         startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <FiCheck size={16} />}
                     >
-                        {loading ? "Creating..." : "Create Class"}
+                        {loading ? (isEditMode ? "Updating..." : "Creating...") : (isEditMode ? "Update Class" : "Create Class")}
                     </Button>
                 </Box>
             }
@@ -163,22 +182,23 @@ const AddClassModal = ({ open, onClose, onSuccess }) => {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
+                                select
                                 label="Academic Year *"
                                 name="academicYear"
                                 value={formData.academicYear}
                                 onChange={handleChange}
                                 error={!!errors.academicYear}
-                                helperText={errors.academicYear || "Format: 2024-25"}
-                                placeholder="2024-25"
-                                sx={inputStyles}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <FiCalendar size={16} />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                            />
+                                helperText={errors.academicYear}
+                                sx={{ ...inputStyles, width: '100%', minWidth: 200 }}
+                            >
+                                <MenuItem value=""><em>Select Year</em></MenuItem>
+                                {(formData.academicYear && !ACADEMIC_YEARS.includes(formData.academicYear)
+                                    ? [formData.academicYear, ...ACADEMIC_YEARS]
+                                    : ACADEMIC_YEARS
+                                ).map(year => (
+                                    <MenuItem key={year} value={year}>{year}</MenuItem>
+                                ))}
+                            </TextField>
                         </Grid>
                         <Grid item xs={12}>
                             <TextField

@@ -123,10 +123,8 @@ const PromoteStudentsModal = ({ open, onClose, selectedStudents, currentFilters,
         const newErrors = {};
         if (!formData.newClassId) newErrors.newClassId = "Target class is required";
         if (!formData.newSectionId) newErrors.newSectionId = "Target section is required";
-        if (!formData.toAcademicYear.trim()) {
+        if (!formData.toAcademicYear) {
             newErrors.toAcademicYear = "Target academic year is required";
-        } else if (!/^\d{4}-\d{2}$/.test(formData.toAcademicYear)) {
-            newErrors.toAcademicYear = "Format should be YYYY-YY (e.g., 2025-26)";
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -270,15 +268,20 @@ const PromoteStudentsModal = ({ open, onClose, selectedStudents, currentFilters,
 
                         <TextField
                             fullWidth
+                            select
                             label="Target Academic Year *"
                             name="toAcademicYear"
                             value={formData.toAcademicYear}
                             onChange={handleChange}
                             error={!!errors.toAcademicYear}
-                            helperText={errors.toAcademicYear || "Format: 2025-26"}
-                            placeholder="2025-26"
+                            helperText={errors.toAcademicYear}
                             sx={inputStyles}
-                        />
+                        >
+                            <MenuItem value=""><em>Select Year</em></MenuItem>
+                            {["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"].map(year => (
+                                <MenuItem key={year} value={year}>{year}</MenuItem>
+                            ))}
+                        </TextField>
                     </Box>
                 </SectionBox>
             </Box>

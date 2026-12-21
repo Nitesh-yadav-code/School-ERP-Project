@@ -56,6 +56,8 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
         classId: "",
         academicYear: "",
         isMandatory: true,
+        frequency: "One-time",
+        category: "Academic",
     });
     const [errors, setErrors] = useState({});
 
@@ -80,6 +82,8 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                     classId: editData.classId?._id || editData.classId || "",
                     academicYear: editData.academicYear || "",
                     isMandatory: editData.isMandatory !== undefined ? editData.isMandatory : true,
+                    frequency: editData.frequency || "One-time",
+                    category: editData.category || "Academic",
                 });
             } else {
                 setFormData({
@@ -88,6 +92,8 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                     classId: defaultValues?.classId || "",
                     academicYear: defaultValues?.academicYear || "",
                     isMandatory: true,
+                    frequency: "One-time",
+                    category: "Academic",
                 });
             }
             setErrors({});
@@ -128,10 +134,6 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
             newErrors.amount = "Valid amount is required";
         }
 
-        if (!formData.classId) {
-            newErrors.classId = "Class is required";
-        }
-
         if (!formData.academicYear.trim()) {
             newErrors.academicYear = "Academic year is required";
         } else if (!/^\d{4}-\d{2}$/.test(formData.academicYear)) {
@@ -151,6 +153,8 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
             classId: formData.classId,
             academicYear: formData.academicYear.trim(),
             isMandatory: formData.isMandatory,
+            frequency: formData.frequency,
+            category: formData.category,
         };
 
         setLoading(true);
@@ -173,7 +177,7 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
     };
 
     const handleClose = () => {
-        setFormData({ name: "", amount: "", classId: "", academicYear: "", isMandatory: true });
+        setFormData({ name: "", amount: "", classId: "", academicYear: "", isMandatory: true, frequency: "One-time", category: "Academic" });
         setErrors({});
         onClose();
     };
@@ -258,7 +262,41 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                                 }}
                             />
                         </Grid>
+                        
                         <Grid item xs={12} sm={6}>
+                            <TextField
+                                fullWidth
+                                select
+                                label="Frequency *"
+                                name="frequency"
+                                value={formData.frequency}
+                                onChange={handleChange}
+                                sx={inputStyles}
+                            >
+                                <MenuItem value="One-time">One-time</MenuItem>
+                                <MenuItem value="Monthly">Monthly</MenuItem>
+                                <MenuItem value="Annually">Annually</MenuItem>
+                            </TextField>
+                        </Grid>
+
+                        <Grid item xs={12} sm={6}>
+                            <TextField
+                                fullWidth
+                                select
+                                label="Category *"
+                                name="category"
+                                value={formData.category}
+                                onChange={handleChange}
+                                sx={inputStyles}
+                            >
+                                <MenuItem value="Academic">Academic</MenuItem>
+                                <MenuItem value="Transport">Transport</MenuItem>
+                                <MenuItem value="Uniform & Books">Uniform & Books</MenuItem>
+                                <MenuItem value="Miscellaneous">Miscellaneous</MenuItem>
+                            </TextField>
+                        </Grid>
+
+                        <Grid item xs={12}>
                             <Box sx={{
                                 display: "flex",
                                 alignItems: "center",
@@ -306,16 +344,16 @@ const FeeStructureModal = ({ open, onClose, onSuccess, editData = null, classes:
                             <TextField
                                 fullWidth
                                 select
-                                label="Select Class *"
+                                label="Select Class (Optional)"
                                 name="classId"
                                 value={formData.classId}
                                 onChange={handleChange}
                                 error={!!errors.classId}
-                                helperText={errors.classId}
+                                helperText={errors.classId || "Leave blank for Global Fees"}
                                 disabled={isEditMode}
                                 sx={inputStyles}
                             >
-                                <MenuItem value=""><em>Select Class</em></MenuItem>
+                                <MenuItem value=""><em>Global (All Classes)</em></MenuItem>
                                 {classes.map(cls => (
                                     <MenuItem key={cls._id} value={cls._id}>{cls.name}</MenuItem>
                                 ))}

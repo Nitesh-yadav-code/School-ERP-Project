@@ -14,6 +14,7 @@ const studentService = {
     getCurrentEnrollment: (params) => api.get("/api/v1/student/get-current-enrollment", { params }),
     getEnrollmentHistory: (studentId) => api.get("/api/v1/student/enrollmentHistory", { params: { studentId } }),
     changeSection: (data) => api.post("/api/v1/student/change-section", data),
+    updateEnrollment: (data) => api.post("/api/v1/student/update-enrollment", data),
 
     // Promotion API
     promoteStudents: (data) => api.post("/api/v1/student/promot-students", data),

@@ -15,7 +15,21 @@ const FeeStructureSchema = new mongoose.Schema(
     classId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Class",
+      required: false, // Made optional for global fees (e.g. Tie, Books)
+    },
+
+    frequency: {
+      type: String,
+      enum: ["One-time", "Monthly", "Annually"],
       required: true,
+      default: "One-time",
+    },
+
+    category: {
+      type: String,
+      enum: ["Academic", "Transport", "Uniform & Books", "Miscellaneous"],
+      required: true,
+      default: "Academic",
     },
 
     // academicYearId: {
@@ -42,11 +56,6 @@ const FeeStructureSchema = new mongoose.Schema(
     },
   },
   { timestamps: true }
-);
-
-FeeStructureSchema.index(
-  { classId: 1, academicYear: 1, name: 1, accountId: 1 },
-  { unique: true }
 );
 
 export default mongoose.model("FeeStructure", FeeStructureSchema);

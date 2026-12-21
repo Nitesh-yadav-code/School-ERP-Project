@@ -19,6 +19,11 @@ const studentSchema = new mongoose.Schema({
         required: true,
         trim:true,
     },
+    emisId:{
+        type: String,
+        required: true,
+        trim:true,
+    },
     dateOfBirth: {
       type: Date,
     },
@@ -30,6 +35,11 @@ const studentSchema = new mongoose.Schema({
 
     
      // Guardian / Parent Info
+    motherName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     guardianName: {
       type: String,
       required: true,

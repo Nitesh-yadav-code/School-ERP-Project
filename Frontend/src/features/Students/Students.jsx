@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
 import CommonTable from '../../commonComponents/CommonTable';
 import { FiEye, FiEdit, FiTrash2, FiFilter, FiUserPlus, FiBookOpen, FiClock } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
@@ -40,6 +41,7 @@ const StyledTab = styled(Tab)({
 });
 
 const columns = [
+  { header: "EMIS ID", accessor: "emisId", sortable: true },
   { header: "Name", accessor: "firstName", sortable: true },
   { header: "Guardian Name", accessor: "guardianName", sortable: true },
   { header: "Guardian Phone", accessor: "guardianPhone", sortable: true },
@@ -91,6 +93,7 @@ const Students = () => {
   const [promoteModalOpen, setPromoteModalOpen] = useState(false);
   const [selectedStudentsForPromotion, setSelectedStudentsForPromotion] = useState([]);
   const [promotionFilters, setPromotionFilters] = useState({});
+  const [refreshEnrolled, setRefreshEnrolled] = useState(0);
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
@@ -120,9 +123,11 @@ const Students = () => {
     console.log("Deleting user:", selectedUser);
     try {
       await studentService.deleteStudent(selectedUser._id);
+      toast.success("Student deleted successfully!");
       await getUsers();
     } catch (error) {
       console.error("Error deleting student:", error);
+      toast.error(error.response?.data?.message || "Failed to delete student");
     }
     setDeleteModalOpen(false);
     setSelectedUser(null);
@@ -196,17 +201,17 @@ const Students = () => {
     try {
       if (editUser) {
         await studentService.updateStudent(editUser._id, formData);
-        alert("Student updated successfully!");
+        toast.success("Student updated successfully!");
       } else {
         await studentService.addStudent(formData);
-        alert("Student created successfully!");
+        toast.success("Student created successfully!");
       }
       await getUsers();
       setCreateUserModalOpen(false);
       setEditUser(null);
     } catch (error) {
       console.error("Error:", error);
-      alert(error.response?.data?.message || "Server error");
+      toast.error(error.response?.data?.message || "Server error");
     } finally {
       setIsLoading(false);
     }
@@ -229,6 +234,7 @@ const Students = () => {
     {
       title: 'Basic Information',
       fields: [
+        { key: 'emisId', label: 'EMIS ID' },
         { key: 'firstName', label: 'First Name' },
         { key: 'lastName', label: 'Last Name' },
         { key: 'dateOfBirth', label: 'Date of Birth', type: 'date' },
@@ -239,6 +245,7 @@ const Students = () => {
     {
       title: 'Guardian Information',
       fields: [
+        { key: 'motherName', label: 'Mother Name' },
         { key: 'guardianName', label: 'Guardian Name' },
         { key: 'guardianPhone', label: 'Guardian Phone' },
       ]
@@ -267,7 +274,7 @@ const Students = () => {
       }
     } catch (error) {
       console.log("Error fetching students:", error);
-      alert("Failed to fetch students");
+      toast.error("Failed to fetch students");
     } finally {
       setIsLoading(false);
     }
@@ -336,6 +343,7 @@ const Students = () => {
         <EnrolledStudentsTab
           onChangeSectionClick={handleChangeSectionClick}
           onPromoteClick={handlePromoteClick}
+          refreshTrigger={refreshEnrolled}
         />
       )}
 
@@ -397,7 +405,7 @@ const Students = () => {
         }}
         enrollment={selectedEnrollmentForSection}
         onSuccess={() => {
-          // Refresh will be handled by the tab component
+          setRefreshEnrolled(prev => prev + 1);
         }}
       />
 
@@ -411,7 +419,7 @@ const Students = () => {
         selectedStudents={selectedStudentsForPromotion}
         currentFilters={promotionFilters}
         onSuccess={() => {
-          // Refresh will be handled by the tab component
+          setRefreshEnrolled(prev => prev + 1);
         }}
       />
     </>

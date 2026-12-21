@@ -3,6 +3,7 @@ import CommonModal from "../../commonComponents/CommonModal";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -54,7 +55,10 @@ const ClassInfoBox = styled(Box)({
     gap: "12px",
 });
 
-const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
+const ACADEMIC_YEARS = ["2080-81", "2081-82", "2082-83", "2083-84", "2084-85", "2085-86", "2086-87", "2087-88"];
+
+const AddSectionModal = ({ open, onClose, onSuccess, classData, editData }) => {
+    const isEditMode = !!editData;
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         name: "",
@@ -63,14 +67,20 @@ const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
     const [errors, setErrors] = useState({});
 
     useEffect(() => {
-        if (open && classData) {
+        if (open && editData) {
+            setFormData({
+                name: editData.name || "",
+                academicYear: editData.academicYear || (classData ? classData.academicYear : ""),
+            });
+            setErrors({});
+        } else if (open && classData) {
             setFormData({
                 name: "",
                 academicYear: classData.academicYear || "",
             });
             setErrors({});
         }
-    }, [open, classData]);
+    }, [open, classData, editData]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -83,8 +93,6 @@ const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
         if (!formData.name.trim()) newErrors.name = "Section name is required";
         if (!formData.academicYear.trim()) {
             newErrors.academicYear = "Academic year is required";
-        } else if (!/^\d{4}-\d{2}$/.test(formData.academicYear)) {
-            newErrors.academicYear = "Format should be YYYY-YY (e.g., 2024-25)";
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -95,18 +103,27 @@ const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
 
         setLoading(true);
         try {
-            await sectionService.createSection({
-                name: formData.name,
-                classId: classData._id,
-                academicYear: formData.academicYear,
-            });
-            toast.success("Section created successfully");
+            if (isEditMode) {
+                await sectionService.updateSection(editData._id, {
+                    name: formData.name,
+                    classId: editData.classId || classData._id,
+                    academicYear: formData.academicYear,
+                });
+                toast.success("Section updated successfully");
+            } else {
+                await sectionService.createSection({
+                    name: formData.name,
+                    classId: classData._id,
+                    academicYear: formData.academicYear,
+                });
+                toast.success("Section created successfully");
+            }
             setFormData({ name: "", academicYear: "" });
             if (onSuccess) onSuccess();
             onClose();
         } catch (error) {
-            console.error("Error creating section:", error);
-            toast.error(error.response?.data?.message || "Failed to create section");
+            console.error(isEditMode ? "Error updating section:" : "Error creating section:", error);
+            toast.error(error.response?.data?.message || `Failed to ${isEditMode ? "update" : "create"} section`);
         } finally {
             setLoading(false);
         }
@@ -122,7 +139,7 @@ const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
         <CommonModal
             open={open}
             onClose={handleClose}
-            title="Add New Section"
+            title={isEditMode ? "Edit Section" : "Add New Section"}
             maxWidth="sm"
             actions={
                 <Box sx={{ display: "flex", gap: 1.5, width: "100%", justifyContent: "flex-end" }}>
@@ -153,7 +170,7 @@ const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
                         }}
                         startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <FiCheck size={16} />}
                     >
-                        {loading ? "Creating..." : "Create Section"}
+                        {loading ? (isEditMode ? "Updating..." : "Creating...") : (isEditMode ? "Update Section" : "Create Section")}
                     </Button>
                 </Box>
             }
@@ -200,22 +217,23 @@ const AddSectionModal = ({ open, onClose, onSuccess, classData }) => {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
+                                select
                                 label="Academic Year *"
                                 name="academicYear"
                                 value={formData.academicYear}
                                 onChange={handleChange}
                                 error={!!errors.academicYear}
-                                helperText={errors.academicYear || "Format: 2024-25"}
-                                placeholder="2024-25"
-                                sx={inputStyles}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <FiCalendar size={16} />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                            />
+                                helperText={errors.academicYear}
+                                sx={{ ...inputStyles, width: '100%', minWidth: 200 }}
+                            >
+                                <MenuItem value=""><em>Select Year</em></MenuItem>
+                                {(formData.academicYear && !ACADEMIC_YEARS.includes(formData.academicYear)
+                                    ? [formData.academicYear, ...ACADEMIC_YEARS]
+                                    : ACADEMIC_YEARS
+                                ).map(year => (
+                                    <MenuItem key={year} value={year}>{year}</MenuItem>
+                                ))}
+                            </TextField>
                         </Grid>
                     </Grid>
                 </SectionBox>

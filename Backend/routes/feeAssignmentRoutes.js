@@ -8,6 +8,7 @@ import {
   getFeeAssignmentsByEnrollment,
   updateFeeAssignment,
   deleteFeeAssignment,
+  bulkAssignFees
 } from "../controller/feeAssignmentController.js";
 
 const router = express.Router();
@@ -21,6 +22,17 @@ router.post(
   tenantMiddleware(),
   permissionMiddleware(["FEE_ASSIGN"]),
   assignFeesToEnrollment
+);
+
+/**
+ * Bulk assign fees
+ */
+router.post(
+  "/bulk",
+  authMiddleware,
+  tenantMiddleware(),
+  permissionMiddleware(["FEE_ASSIGN"]),
+  bulkAssignFees
 );
 
 /**
