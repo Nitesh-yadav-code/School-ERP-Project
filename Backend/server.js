@@ -27,6 +27,7 @@ import feeAssignmentRoutes from "./routes/feeAssignmentRoutes.js";
 import feePaymentRoutes from "./routes/feePaymentRoutes.js";
 import feeReportRoutes from "./routes/feeReportRoutes.js";
 import academicYearRoutes from "./routes/academicYearRoutes.js";
+import fileRoutes from "./routes/fileRoutes.js";
 
 dotenv.config();
 
@@ -94,6 +95,7 @@ app.use(`${API_BASE}/auth/user/login`, loginLimiter);
 app.use(`${API_BASE}/auth`, authRoutes);
 app.use(`${API_BASE}/create-account`, accountRoutes);
 app.use(`${API_BASE}/academic-years`, academicYearRoutes);
+app.use(`${API_BASE}/files`, fileRoutes);
 app.use(`${API_BASE}/todos`, todoRoutes);
 app.use(`${API_BASE}/teachers`, teacherRoutes);
 app.use(`${API_BASE}/teacher-assignments`, teacherAssignmentRoutes);

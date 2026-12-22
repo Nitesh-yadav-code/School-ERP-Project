@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import usePermissions from '../../hooks/usePermissions';
 import PermissionGate from '../../components/PermissionGate';
 import CommonTable from '../../commonComponents/CommonTable';
-import { FiEye, FiEdit, FiTrash2, FiFilter, FiUserPlus, FiBookOpen, FiClock } from "react-icons/fi";
+import { FiEye, FiEdit, FiTrash2, FiFilter, FiUserPlus, FiBookOpen, FiClock, FiPaperclip } from "react-icons/fi";
 import { FaFilePdf, FaFileCsv, FaFileExcel } from "react-icons/fa";
 import Heading from '../../commonComponents/Heading';
 import LoadingComponent from '../../commonComponents/Loader';
@@ -22,6 +22,7 @@ import EnrolledStudentsTab from './EnrolledStudentsTab';
 import ChangeSectionModal from './ChangeSectionModal';
 import EnrollmentHistoryModal from './EnrollmentHistoryModal';
 import PromoteStudentsModal from './PromoteStudentsModal';
+import StudentDocumentsModal from './StudentDocumentsModal';
 import studentService from '../../services/studentService';
 
 // Styled Tabs
@@ -90,6 +91,8 @@ const Students = () => {
   const [selectedStudentForEnroll, setSelectedStudentForEnroll] = useState(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedStudentForHistory, setSelectedStudentForHistory] = useState(null);
+  const [docsModalOpen, setDocsModalOpen] = useState(false);
+  const [selectedStudentForDocs, setSelectedStudentForDocs] = useState(null);
 
   // Modal states - Enrolled Students
   const [changeSectionModalOpen, setChangeSectionModalOpen] = useState(false);
@@ -120,6 +123,9 @@ const Students = () => {
     } else if (action === "history") {
       setSelectedStudentForHistory(rowData);
       setHistoryModalOpen(true);
+    } else if (action === "documents") {
+      setSelectedStudentForDocs(rowData);
+      setDocsModalOpen(true);
     }
   };
 
@@ -170,6 +176,13 @@ const Students = () => {
         title="Enrollment History"
       >
         <FiClock fontSize="medium" style={{ color: "#f59e0b" }} />
+      </IconButton>
+      <IconButton
+        size="small"
+        onClick={() => handleActionClick("documents", rowData, index)}
+        title="Photo & Documents"
+      >
+        <FiPaperclip fontSize="medium" style={{ color: "#0284c7" }} />
       </IconButton>
       <PermissionGate permission="STUDENT_DELETE">
         <IconButton
@@ -405,6 +418,15 @@ const Students = () => {
           setSelectedStudentForHistory(null);
         }}
         student={selectedStudentForHistory}
+      />
+
+      <StudentDocumentsModal
+        open={docsModalOpen}
+        onClose={() => {
+          setDocsModalOpen(false);
+          setSelectedStudentForDocs(null);
+        }}
+        student={selectedStudentForDocs}
       />
 
       <ChangeSectionModal

@@ -24,6 +24,8 @@ import accountService from "../../services/accountServics";
 import academicYearService from "../../services/academicYearService";
 import authService from "../../services/authService";
 import NepaliDateField from "../../commonComponents/NepaliDateField";
+import FileUploadField from "../../commonComponents/FileUploadField";
+import fileService from "../../services/fileService";
 import { formatDate } from "../Fees/feeConstants";
 
 const BOARDS = ["NEB", "CBSE", "ICSE", "STATE", "IB", "OTHER"];
@@ -50,12 +52,20 @@ const SchoolProfileTab = () => {
     logoUrl: "",
   });
   const [hasAccount, setHasAccount] = useState(true);
+  const [logoAsset, setLogoAsset] = useState(null);
+  const [storageReady, setStorageReady] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
       try {
-        const res = await accountService.getMyAccount();
+        const [res, statusRes, filesRes] = await Promise.all([
+          accountService.getMyAccount(),
+          fileService.getStatus().catch(() => ({ data: { configured: false } })),
+          fileService.listFiles({ category: "school_logo" }).catch(() => ({ data: { files: [] } })),
+        ]);
+        setStorageReady(Boolean(statusRes.data?.configured));
+        setLogoAsset(filesRes.data?.files?.[0] || null);
         const acc = res.data?.account;
         if (!acc) {
           setHasAccount(false);
@@ -258,9 +268,32 @@ const SchoolProfileTab = () => {
           />
         </Grid>
         <Grid size={{ xs: 12 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+            School Logo (stored privately in Neon Object Storage — JPG, PNG, WebP, max 2 MB)
+          </Typography>
+          <FileUploadField
+            category="school_logo"
+            entityType="Account"
+            accept="image"
+            buttonLabel={logoAsset ? "Replace Logo" : "Upload Logo"}
+            currentFile={logoAsset}
+            disabled={!canEdit || !storageReady}
+            onUploaded={(file) => {
+              setLogoAsset(file);
+              setForm((prev) => ({ ...prev, logoUrl: "" }));
+            }}
+            onDeleted={() => setLogoAsset(null)}
+          />
+          {!storageReady && (
+            <Typography variant="caption" sx={{ color: "#b45309", display: "block", mt: 0.75 }}>
+              Add your Neon S3 keys to Backend/.env and restart the backend to enable file uploads.
+            </Typography>
+          )}
+        </Grid>
+        <Grid size={{ xs: 12 }}>
           <TextField
             fullWidth
-            label="Logo URL (Optional)"
+            label="Or External Logo URL (Optional)"
             value={form.logoUrl}
             disabled={!canEdit}
             onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}

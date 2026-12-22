@@ -4,6 +4,8 @@ import FeePayment from "../models/FeePayment.js";
 import Counter from "../models/Counter.js";
 import Account from "../models/Account.js";
 import User from "../models/User.js";
+import FileAsset from "../models/FileAsset.js";
+import { getSignedObjectUrl, isStorageConfigured } from "../config/storage.js";
 
 export const NEPALI_MONTHS = [
   "Baisakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin",
@@ -137,6 +139,20 @@ export const nextReceiptNo = async (accountId, session = null) => {
 export const getSchoolInfo = async (accountId) => {
   const acc = await Account.findById(accountId).lean();
   if (!acc) return { name: "School" };
+  let logoUrl = acc.branding?.logoUrl || "";
+  if (!logoUrl && isStorageConfigured()) {
+    const logoAsset = await FileAsset.findOne({ accountId, category: "school_logo" })
+      .sort({ createdAt: -1 })
+      .lean();
+    if (logoAsset) {
+      logoUrl = await getSignedObjectUrl({
+        key: logoAsset.key,
+        bucket: logoAsset.bucket,
+        expiresIn: 3600,
+        filename: logoAsset.originalName,
+      }).catch(() => "");
+    }
+  }
   const a = acc.address || {};
   return {
     name: acc.name,
@@ -144,7 +160,7 @@ export const getSchoolInfo = async (accountId) => {
     phone: acc.contact?.phone || "",
     email: acc.contact?.email || "",
     registrationNumber: acc.registrationNumber || "",
-    logoUrl: acc.branding?.logoUrl || "",
+    logoUrl,
   };
 };
 
